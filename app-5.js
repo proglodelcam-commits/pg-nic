@@ -91,6 +91,8 @@
  }
  function prepararRespuesta(raw,data){
   let text=String(raw||'').replace(/El pedido queda registrado apenas lo confirm[aá]s\./gi,'Solicitud pendiente de confirmación del negocio.');
+  // Solo aviso al cliente; no altera la cancelación existente.
+  text=text.replace(/(¿Algo m[aá]s\?\s*Cuando termines decime\s+\*?listo\*?\s+y te saco la cuenta[^\n]*)(?![\s\S]*Si querés iniciar una nueva conversación, escribí)/gi,'$1\nSi querés iniciar una nueva conversación, escribí “cancelar”.');
   // Actualización exclusivamente de enlaces comerciales de Kyte.
   text=text.replace(/https:\/\/proglodelcampo(?:\.catalog)?\.kyte\.site(?:\/[^\s<>"']*)?/gi,'https://pgdelcampo.kyte.site');
   text=text.replace(/Para comprar directamente,\s*entr[aá] a nuestra tienda:\s*https:\/\/proglodelcam-commits\.github\.io\/pg-nic\/[^\s<>"']*/gi,'Para comprar directamente, entrá a nuestra tienda: https://pgdelcampo.kyte.site o comprá aquí mismo en la sección de “Catálogo”.');
