@@ -1,4 +1,4 @@
-// PG del Campo — v6.2.0: atención humana por WhatsApp Business, bot web siempre activo.
+// PG del Campo — v6.3.0: atención humana por WhatsApp Business, bot web siempre activo.
 (function(){
  'use strict';
  window.WEB_APP_URL=window.WEB_APP_URL||'https://pg-del-campo-bot.onrender.com/chat-web';
@@ -13,7 +13,7 @@
  let seleccion=[];
  try{const saved=JSON.parse(localStorage.getItem(ORDER_KEY)||'null');if(saved&&saved.sesion===window.PG_SESION&&Date.now()-saved.at<ORDER_TTL&&Array.isArray(saved.items))seleccion=saved.items;}catch(e){}
  function guardarSeleccion(){try{localStorage.setItem(ORDER_KEY,JSON.stringify({at:Date.now(),sesion:window.PG_SESION,items:seleccion}));}catch(e){}}
- function normalizar(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/(\d)\s*(?:grs?\.?|gramos?|g)\b/g,'$1g').replace(/(\d)\s*(?:kgs?\.?|kilogramos?)\b/g,'$1kg').replace(/(\d)\s*(?:lbs?\.?|libras?)\b/g,'$1lb');}
+ function normalizar(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\bhumuz\b/g,'humus').replace(/\blombris\b/g,'lombriz').replace(/(\d)\s*(?:grs?\.?|gramos?|g)\b/g,'$1g').replace(/(\d)\s*(?:kgs?\.?|kilogramos?)\b/g,'$1kg').replace(/(\d)\s*(?:libs?\.?|lbs?\.?|libras?)\b/g,'$1lb');}
  const STOP=new Set('quiero quisiera deseo comprar compra necesito dame me podes puede dar llevar llevo pedido pedir favor por porfavor de del la el los las un una unos unas en y con para al a es son unidades unidad bolsas bolsa paquetes paquete presentacion producto productos pg campo listo agregar agrega anadir anade tambien mas solo sean que mejor cambia cambiar pon pone sean cantidad'.split(' '));
  function palabras(s){return normalizar(s).match(/[a-z0-9]+/g)||[];}
  function analizarPedido(text,catalogo){
@@ -64,27 +64,54 @@
   if(url.protocol!=='https:'||url.hostname!=='proglodelcam-commits.github.io'||!/^\/pg-nic\/(?:index\.html)?$/.test(url.pathname))return false;
   return /^#pedido(?:\?|$)/.test(url.hash);
  }
+ // Recuperar la lista explícita del bot. Solo cantidades e IDs del catálogo;
+ // los precios de la respuesta nunca pasan al carrito.
+ function listaRespuesta(raw){
+  const rows=String(raw||'').split(/\r?\n/).filter(line=>/^\s*[•*\-]\s*\d+\s*[×x]\s+/i.test(line));
+  if(!rows.length)return {estado:'sin_lista',items:[]};
+  if(rows.length>30)return {estado:'ambiguo',items:[]};
+  const map=new Map();
+  for(const line of rows){
+   const match=/^\s*[•*\-]\s*(\d+)\s*[×x]\s+(.+?)\s*$/i.exec(line);
+   if(!match)return {estado:'ambiguo',items:[]};
+   // Quitar el importe separado por raya, sin usarlo para calcular nada.
+   const name=match[2].replace(/\s+[—–-]\s*(?:C\$|\$).*$/i,'').replace(/\*+$/,'').trim();
+   const parsed=analizarPedido(match[1]+' '+name,window.__pgProductos||{});
+   if(parsed.estado!=='ok'||parsed.items.length!==1)return {estado:'ambiguo',items:[]};
+   const item=parsed.items[0];map.set(item.id,(map.get(item.id)||0)+item.q);
+  }
+  const items=Array.from(map,([id,q])=>({id,q}));
+  return listaValida(items)?{estado:'ok',items}:{estado:'ambiguo',items:[]};
+ }
+ function itemsEnlace(raw){
+  const parts=String(raw||'').split(',');if(!parts.length||parts.length>30)return null;
+  const items=parts.map(part=>{const m=/^([^:]+):(\d+)$/.exec(part);return m?{id:m[1],q:Number(m[2])}:null;});
+  if(!listaValida(items)||new Set(items.map(i=>i.id)).size!==items.length)return null;
+  return items;
+ }
  function prepararRespuesta(raw,data){
-  let text=String(raw||'');
+  let text=String(raw||'').replace(/El pedido queda registrado apenas lo confirm[aá]s\./gi,'Solicitud pendiente de confirmación del negocio.');
+  let structuredOK=false;
   // Solo confiar en selecciones estructuradas que se validan contra el catálogo.
   if(data&&Array.isArray(data.items)){
    const structured=data.items.map(i=>({id:String(i.id||''),q:Number(i.q??i.cantidad)}));
-   if(listaValida(structured)){seleccion=structured;guardarSeleccion();}
+   if(listaValida(structured)){seleccion=structured;structuredOK=true;guardarSeleccion();}
   }
+  if(!structuredOK){const recovered=listaRespuesta(raw);if(recovered.estado!=='sin_lista'){seleccion=recovered.estado==='ok'?recovered.items:[];guardarSeleccion();}}
   let vacio=false;
   text=text.replace(/https:\/\/[^\s<>"'\u0000-\u001f]+/g,rawURL=>{
    let u;try{u=new URL(rawURL);}catch(e){return rawURL;}
    if(!pedidoURL(u))return rawURL;
    const h=u.hash.indexOf('?');const embedded=h<0?null:new URLSearchParams(u.hash.slice(h+1)).get('items');
    const existing=u.searchParams.get('items')||embedded;
-   if(existing){u.searchParams.set('items',existing);u.hash='pedido';return u.href;}
+   if(existing){const items=itemsEnlace(existing);if(!items){vacio=true;return '[No se generó el enlace: productos o cantidades no válidos.]';}u.searchParams.set('items',items.map(i=>i.id+':'+i.q).join(','));u.hash='pedido';return u.href;}
    if(!listaValida(seleccion)){vacio=true;return '[No se generó el enlace: falta identificar los productos y cantidades.]';}
    u.searchParams.set('items',seleccion.map(i=>i.id+':'+i.q).join(','));u.hash='pedido';return u.href;
   });
   if(vacio)text+='\nEscribí la cantidad y el nombre completo de cada producto, incluyendo el peso. Si hay varias presentaciones, elegí el producto en el catálogo. No se registró ni se cobró ningún pedido.';
   return text;
  }
- window.PGChatPedido={analizar:analizarPedido,registrar:registrarPedido,preparar:prepararRespuesta};
+ window.PGChatPedido={analizar:analizarPedido,registrar:registrarPedido,preparar:prepararRespuesta,version:'6.3.0'};
 
  function urlHumano(text=''){
   return 'https://wa.me/'+BUSINESS+'?text='+encodeURIComponent('Hola PG del Campo, vengo del asistente web. Mi consulta es: '+String(text).slice(0,1500));
