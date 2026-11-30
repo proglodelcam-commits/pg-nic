@@ -91,6 +91,9 @@
  }
  function prepararRespuesta(raw,data){
   let text=String(raw||'').replace(/El pedido queda registrado apenas lo confirm[aá]s\./gi,'Solicitud pendiente de confirmación del negocio.');
+  // Actualización exclusivamente de enlaces comerciales de Kyte.
+  text=text.replace(/https:\/\/proglodelcampo(?:\.catalog)?\.kyte\.site(?:\/[^\s<>"']*)?/gi,'https://pgdelcampo.kyte.site');
+  text=text.replace(/Para comprar directamente,\s*entr[aá] a nuestra tienda:\s*https:\/\/proglodelcam-commits\.github\.io\/pg-nic\/[^\s<>"']*/gi,'Para comprar directamente, entrá a nuestra tienda: https://pgdelcampo.kyte.site o comprá aquí mismo en la sección de “Catálogo”.');
   let structuredOK=false;
   // Solo confiar en selecciones estructuradas que se validan contra el catálogo.
   if(data&&Array.isArray(data.items)){
