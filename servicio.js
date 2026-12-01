@@ -31,13 +31,18 @@ function uuid(){if(crypto.randomUUID)return crypto.randomUUID();const a=new Uint
 
 /* Número de recibo: mismo contador que usa el Panel (meta/contador_recibo = siguiente a emitir), con transacción para no repetir. */
 async function nextReceipt(){
- let asignado=null;
- const r=await runTransaction(ref(db(),'meta/contador_recibo'),cur=>{
-  const n=(cur===null||cur===undefined)?1001:(parseInt(cur,10)||1001);
-  asignado=n;return n+1;
- });
- if(!r.committed||asignado===null)throw new Error('No se pudo asignar el número de pedido. Intentá de nuevo.');
- return String(asignado).padStart(7,'0');
+  const resultado = await runTransaction(ref(db(), 'meta/contador_recibo'), actual => {
+    // El valor guardado representa el siguiente recibo disponible.
+    // Callback puro: Firebase puede repetirlo cuando hay concurrencia.
+    if (actual != null && typeof actual !== 'number' && !(typeof actual === 'string' && /^\d+$/.test(actual))) return;
+    const siguiente = actual == null ? 1001 : Number(actual);
+    if (!Number.isSafeInteger(siguiente) || siguiente < 1001 || siguiente >= Number.MAX_SAFE_INTEGER) return;
+    return siguiente + 1;
+  }, { applyLocally: false });
+  if (!resultado.committed || !resultado.snapshot) throw new Error('No se pudo reservar un recibo único en Firebase. Revisá la conexión y los permisos del contador.');
+  const siguienteConfirmado = Number(resultado.snapshot.val());
+  if (!Number.isSafeInteger(siguienteConfirmado) || siguienteConfirmado < 1002) throw new Error('El contador de recibos devolvió un valor inválido.');
+  return String(siguienteConfirmado - 1).padStart(7, '0');
 }
 
 async function tiers(){
