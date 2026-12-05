@@ -1,19 +1,13 @@
-const PREFIX='pg-tienda-seguro-';
-const CACHE=PREFIX+'20261127-catalogo-v1';
-self.addEventListener('install',event=>{self.skipWaiting();});
-self.addEventListener('activate',event=>{event.waitUntil((async()=>{
- const keys=await caches.keys();
- await Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)));
- await self.clients.claim();
-})());});
-// Do not cache Firebase data or API operations. No offline order/payment submission.
+const CACHE='pg-tienda-tarjeta-original-v5';
+const FILES=["./index.html", "./public/img/nutricion-infografia.svg", "./logo.png", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./favicon-32x32.png", "./pg-web.css", "./pg-web.js", "./pg-anuncios.js", "./pg-consulta-club.js"];
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
+self.addEventListener('activate',event=>{event.waitUntil(self.clients.claim());});
 self.addEventListener('fetch',event=>{
- const req=event.request,url=new URL(req.url);
- if(req.method!=='GET'||url.origin!==self.location.origin||!url.pathname.startsWith(new URL(self.registration.scope).pathname))return;
- if(req.mode==='navigate'){
-  event.respondWith(fetch(req).catch(()=>new Response('Sin conexión. Conectate a internet para consultar o registrar pedidos.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}})));return;
- }
- if(!/\.(?:css|png|jpe?g|webp|ico|woff2?)$/i.test(url.pathname))return;
- event.respondWith((async()=>{const cache=await caches.open(CACHE);const hit=await cache.match(req);if(hit)return hit;
- const response=await fetch(req);if(response.ok)await cache.put(req,response.clone());return response;})());
+ const u=new URL(event.request.url);
+ if(event.request.method!=='GET'||u.origin!==self.location.origin)return;
+ const root=new URL('./',self.location.href).pathname;
+ if(!u.pathname.startsWith(root))return;
+ if(!FILES.some(f=>new URL(f,self.location.href).pathname===u.pathname))return;
+ event.respondWith(fetch(event.request).then(r=>{if(r.ok){const copy=r.clone();event.waitUntil(caches.open(CACHE).then(c=>c.put(event.request,copy)));}return r;}).catch(()=>caches.open(CACHE).then(c=>c.match(event.request,{ignoreSearch:true})).then(r=>r||Response.error())));
 });
+self.addEventListener('message',e=>{if(e.data==='SKIP_WAITING')self.skipWaiting();});
