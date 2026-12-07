@@ -75,12 +75,33 @@ function formato(parent,text){
  while((m=rx.exec(str))){parent.append(document.createTextNode(str.slice(pos,m.index)));const a=elemento('a',null,m[0]);a.href=enlace(m[0]);a.rel='noopener noreferrer';a.target='_blank';a.style.color='inherit';parent.append(a);pos=m.index+m[0].length;}parent.append(document.createTextNode(str.slice(pos)));
 }
 function mensaje(text,role='ia'){const p=elemento('div','mensaje '+role);formato(p,text);hist.append(p);hist.scrollTop=hist.scrollHeight;return p;}
-function contexto(){const lines=['PG del Campo. Tienda 100% en línea. Catálogo y compras: '+KYTE,'Esta web no tiene carrito ni registra pedidos; deriva todas las compras a Kyte. Atención humana: https://wa.me/50557973097'];
- if(empresa.envio)lines.push('Envíos: '+String(empresa.envio));
+function contexto(){const lines=[
+ 'PG del Campo. Única tienda y catálogo para compras: '+KYTE,
+ 'Venta exclusivamente en línea. NO existe local de atención, tienda física, recogida, retiro ni entrega de productos en un local.',
+ 'NO existe la sección Pedido ni un botón Pedido en la navegación. Nunca indiques tocar Pedido abajo ni cambiar a otra tienda.',
+ 'En Mi Tarjeta el cliente puede solicitar una compra por WhatsApp, consultar estrellas sin comprar y abrir su Tarjeta existente para guardar el pase en Google Wallet.',
+ 'Entregamos los pedidos de 1 a 3 días, con productos frescos recién elaborados para conservar sabor y pureza.',
+ 'Responsabilidad ambiental: usando menos papel, se talan menos árboles. No emitimos recibos digitales por WhatsApp.',
+ 'Atención humana: https://wa.me/50557973097'];
  Object.values(productos).filter(p=>p&&p.visible!==false).slice(0,200).forEach(p=>lines.push(String(p.nombre||'Producto')+' | Precio: C$ '+Number(p.precio||0).toFixed(2)+' | '+(p.controla_stock===false||Number(p.stock)>0?'Disponible':'Agotado')));
  return lines.join('\n');}
-async function enviar(){const text=input.value.trim();if(!text||busy)return;busy=true;send.disabled=true;mensaje(text,'usuario');input.value='';const pending=mensaje('Consultando a BotsPG… Si el servicio está iniciando, puede tardar hasta un minuto.');const controller=new AbortController(),t=setTimeout(()=>controller.abort(),65000);
- try{const r=await fetch(BOT,{method:'POST',headers:{'Content-Type':'text/plain'},signal:controller.signal,body:JSON.stringify({mensaje:text,contexto:contexto(),sesion})});if(!r.ok)throw Error();const d=await r.json();if(!d.respuesta)throw Error();formato(pending,d.respuesta);if(d.derivacion==='whatsapp'&&!String(d.respuesta).includes('wa.me'))mensaje('Atención humana: https://wa.me/50557973097');}
+function consultaActual(text){
+ const q=String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const entrega='Nuestra tienda es 100% en línea. No tenemos local de atención ni punto de retiro. Entregamos tus pedidos de 1 a 3 días y los preparamos con productos frescos, recién elaborados, para conservar su sabor y pureza.';
+ if(/recibo|factura|papel|arbol|ambiental/.test(q))return 'Promovemos el uso responsable del papel: usando menos papel, se talan menos árboles. No emitimos recibos digitales por WhatsApp. Para consultar un comprobante, contactá al negocio: https://wa.me/50557973097';
+ if(/local|ubicacion|direccion|retir|recoger|recogida|tienda fisica|entrega|envio|domicilio|cuanto tarda|dias/.test(q))return entrega+'\nComprá en nuestra única tienda: '+KYTE+'\nPara coordinar la entrega: https://wa.me/50557973097';
+ if(/wallet|pase|tarjeta|estrella|fidelidad|pedido|comprar|compra/.test(q))return 'En Mi Tarjeta podés solicitar una compra, consultar tus estrellas sin comprar y abrir tu Tarjeta existente para guardar el pase en Google Wallet. No existe una sección Pedido en el menú.\nTambién podés comprar directamente en la única tienda: '+KYTE+'\n'+entrega;
+ return null;
+}
+function respuestaActual(raw){
+ let t=String(raw||'');
+ t=t.replace(/\(?si no lo ves[^\n]*?(?:Pedido[^\n]*?(?:tienda|abajo)|tienda)[.!?)]*/gi,'Podés comprar desde Mi Tarjeta o en la única tienda Kyte.');
+ t=t.replace(/[^\n.!?]*(?:toc[aá]|puls[aá]|presion[aá]|haz clic|hac[eé] clic)[^\n.!?]*(?:[“"']Pedido[”"']|secci[oó]n (?:de )?Pedido|apartado (?:de )?Pedido)[^\n.!?]*[.!?]?/gi,' Comprá desde Mi Tarjeta o en la única tienda Kyte.');
+ t=t.replace(/[^\n.!?]*(?:retir[aá]r?|recog[eé]r?|recoger|recogida|retiro)[^\n.!?]*(?:local|tienda f[ií]sica|sucursal)[^\n.!?]*[.!?]?/gi,' No contamos con local ni punto de retiro. Entregamos de 1 a 3 días.');
+ return t;
+}
+async function enviar(){const text=input.value.trim();if(!text||busy)return;busy=true;send.disabled=true;mensaje(text,'usuario');input.value='';const pending=mensaje('Consultando a BotsPG… Si el servicio está iniciando, puede tardar hasta un minuto.');const fija=consultaActual(text);if(fija){formato(pending,fija);busy=false;send.disabled=false;hist.scrollTop=hist.scrollHeight;return;}const controller=new AbortController(),t=setTimeout(()=>controller.abort(),65000);
+ try{const r=await fetch(BOT,{method:'POST',headers:{'Content-Type':'text/plain'},signal:controller.signal,body:JSON.stringify({mensaje:text,contexto:contexto(),sesion})});if(!r.ok)throw Error();const d=await r.json();if(!d.respuesta)throw Error();formato(pending,respuestaActual(d.respuesta));if(d.derivacion==='whatsapp'&&!String(d.respuesta).includes('wa.me'))mensaje('Atención humana: https://wa.me/50557973097');}
  catch{formato(pending,'No logramos conectar con BotsPG. Consultá por WhatsApp:\nhttps://wa.me/50557973097?text='+encodeURIComponent('Hola PG del Campo. Mi consulta es: '+text)+'\nComprá en Kyte: '+KYTE);}
  finally{clearTimeout(t);busy=false;send.disabled=false;hist.scrollTop=hist.scrollHeight;}
 }

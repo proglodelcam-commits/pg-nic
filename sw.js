@@ -1,4 +1,4 @@
-const CACHE='pg-tienda-tarjeta-original-v5';
+const CACHE='pg-tienda-contenido-online-v6';
 const FILES=["./index.html", "./public/img/nutricion-infografia.svg", "./logo.png", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./favicon-32x32.png", "./pg-web.css", "./pg-web.js", "./pg-anuncios.js", "./pg-consulta-club.js"];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(self.clients.claim());});
