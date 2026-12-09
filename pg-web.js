@@ -1,3 +1,13 @@
+
+const MODALIDAD_BOT="Vendemos únicamente en línea. Podes comprar nuestros productos en establecimientos a los que abastecemos";
+function normalizarRespuestaBot(raw){
+ let text=String(raw||'');
+ const anterior=/(?:Nuestra tienda es 100% en línea[:.]?\s*)?(?:no tenemos|no contamos con|no existe|sin)\s+(?:un\s+)?local[^\n.!?]*[.!?]?\s*|Entregamos(?: tus pedidos| los pedidos| de| tus compras)?[^\n.!?]*1 a 3 días[^\n.!?]*[.!?]?\s*|(?:Preparamos tus productos|Preparamos cada pedido)[^\n.!?]*[.!?]?\s*/gi;
+ const cambia=anterior.test(text);anterior.lastIndex=0;text=text.replace(anterior,'');
+ if(cambia&&!text.includes(MODALIDAD_BOT))text=MODALIDAD_BOT+'.\n\n'+text.trim();
+ if(/(?:saco la cuenta|subtotal)/i.test(text)&&! /cancelar/i.test(text))text+='\n\nEscribí *cancelar* para iniciar una nueva conversación.';
+ return text;
+}
 if('serviceWorker' in navigator){
 let refreshed=false;
 navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshed){refreshed=true;location.reload();}});
@@ -76,12 +86,13 @@ function formato(parent,text){
  while((m=rx.exec(str))){parent.append(document.createTextNode(str.slice(pos,m.index)));const a=elemento('a',null,m[0]);a.href=enlace(m[0]);a.rel='noopener noreferrer';a.target='_blank';a.style.color='inherit';parent.append(a);pos=m.index+m[0].length;}parent.append(document.createTextNode(str.slice(pos)));
 }
 function mensaje(text,role='ia'){const p=elemento('div','mensaje '+role);formato(p,text);hist.append(p);hist.scrollTop=hist.scrollHeight;return p;}
+const saludoOriginal=hist.querySelector('.mensaje.ia');if(saludoOriginal)formato(saludoOriginal,'¡Hola! Soy BotsPG, asistente de PG del Campo. '+MODALIDAD_BOT+'.\n\nPodés comprar en la tienda en línea: '+KYTE+'\nEn Mi Tarjeta podés comprar desde su catálogo, consultar estrellas y guardar tu pase en Google Wallet.');
 function contexto(){const lines=[
  'PG del Campo. Única tienda y catálogo para compras: '+KYTE,
- 'Venta exclusivamente en línea. NO existe local de atención, tienda física, recogida, retiro ni entrega de productos en un local.',
+ "Vendemos únicamente en línea. Podes comprar nuestros productos en establecimientos a los que abastecemos",
  'NO existe la sección Pedido ni un botón Pedido en la navegación. Nunca indiques tocar Pedido abajo ni cambiar a otra tienda.',
  'La Tarjeta tiene un catálogo donde el cliente recurrente puede comprar, además de consultar estrellas sin comprar y guardar su pase en Google Wallet. No limitar Mi Tarjeta a una consulta ni decir que solo se compra desde el enlace general de Kyte.',
- 'Entregamos los pedidos de 1 a 3 días, con productos frescos recién elaborados para conservar sabor y pureza.',
+ 'No añadas explicaciones sobre ausencia de local, retiro, plazos ni frescura a las respuestas. No inventes nombres ni direcciones de establecimientos; se publicarán posteriormente.',
  'Responsabilidad ambiental: usando menos papel, se talan menos árboles. Sí enviamos recibos digitales por WhatsApp para reducir el uso de papel.',
  'Atención humana: https://wa.me/50557973097'];
  if(conocimientoBot&&Array.isArray(conocimientoBot.reglas)){lines.push('Rol: '+String(conocimientoBot.rol));conocimientoBot.reglas.forEach(r=>lines.push(String(r)));}
@@ -89,10 +100,10 @@ function contexto(){const lines=[
  return lines.join('\n');}
 function consultaActual(text){
  const q=String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- const entrega='Nuestra tienda es 100% en línea. No tenemos local de atención ni punto de retiro. Entregamos tus pedidos de 1 a 3 días y los preparamos con productos frescos, recién elaborados, para conservar su sabor y pureza.';
+ const entrega="Vendemos únicamente en línea. Podes comprar nuestros productos en establecimientos a los que abastecemos";
  if(/recibo|factura|papel|arbol|ambiental/.test(q))return 'Promovemos el uso responsable del papel: usando menos papel, se talan menos árboles. Sí enviamos recibos digitales por WhatsApp para reducir el uso de papel. Para consultar un comprobante, contactá al negocio: https://wa.me/50557973097';
  if(/local|ubicacion|direccion|retir|recoger|recogida|tienda fisica|entrega|envio|domicilio|cuanto tarda|dias/.test(q))return entrega+'\nComprá en nuestra única tienda: '+KYTE+'\nPara coordinar la entrega: https://wa.me/50557973097';
- if(/wallet|pase|tarjeta|estrella|fidelidad|pedido|comprar|compra/.test(q))return 'Si ya sos cliente recurrente, entrá a Mi Tarjeta: tiene un catálogo donde podés comprar, además de consultar tus estrellas y guardar tu pase en Google Wallet. No existe una sección Pedido en el menú.\nTambién podés comprar directamente en la única tienda: '+KYTE+'\n'+entrega;
+ if(/wallet|pase|tarjeta|estrella|fidelidad/.test(q))return 'Si ya sos cliente recurrente, entrá a Mi Tarjeta: tiene un catálogo donde podés comprar, además de consultar tus estrellas y guardar tu pase en Google Wallet. No existe una sección Pedido en el menú.\nTambién podés comprar directamente en la única tienda: '+KYTE+'\n'+entrega;
  return null;
 }
 function respuestaActual(raw){
@@ -100,7 +111,7 @@ function respuestaActual(raw){
  t=t.replace(/[^\n.!?]*tarjeta[^\n.!?]*(?:solo|[uú]nicamente)[^\n.!?]*(?:consultar|consulta|ver estrellas)[^\n.!?]*[.!?]?/gi,' La Tarjeta tiene un catálogo: el cliente recurrente puede comprar, consultar estrellas y guardar su pase en Google Wallet.');
  t=t.replace(/\(?si no lo ves[^\n]*?(?:Pedido[^\n]*?(?:tienda|abajo)|tienda)[.!?)]*/gi,'Podés comprar desde Mi Tarjeta o en la única tienda Kyte.');
  t=t.replace(/[^\n.!?]*(?:toc[aá]|puls[aá]|presion[aá]|haz clic|hac[eé] clic)[^\n.!?]*(?:[“"']Pedido[”"']|secci[oó]n (?:de )?Pedido|apartado (?:de )?Pedido)[^\n.!?]*[.!?]?/gi,' Comprá desde Mi Tarjeta o en la única tienda Kyte.');
- t=t.replace(/[^\n.!?]*(?:retir[aá]r?|recog[eé]r?|recoger|recogida|retiro)[^\n.!?]*(?:local|tienda f[ií]sica|sucursal)[^\n.!?]*[.!?]?/gi,' No contamos con local ni punto de retiro. Entregamos de 1 a 3 días.');
+ t=normalizarRespuestaBot(t);
  return t;
 }
 async function enviar(){const text=input.value.trim();if(!text||busy)return;busy=true;send.disabled=true;mensaje(text,'usuario');input.value='';const pending=mensaje('Consultando a BotsPG… Si el servicio está iniciando, puede tardar hasta un minuto.');const fija=consultaActual(text);if(fija){formato(pending,fija);busy=false;send.disabled=false;hist.scrollTop=hist.scrollHeight;return;}const controller=new AbortController(),t=setTimeout(()=>controller.abort(),65000);
