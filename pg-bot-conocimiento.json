@@ -22,7 +22,10 @@
     "Vendemos únicamente en línea. Podes comprar nuestros productos en establecimientos a los que abastecemos",
     "No agregar explicaciones sobre falta de local, retiro, plazos ni frescura a las respuestas del bot.",
     "No inventar establecimientos ni direcciones; se publicarán posteriormente en el banner o una lista.",
-    "Al cotizar indicar listo para sacar la cuenta o cancelar para nueva conversación. Cancelar limpia lista y selecciones pendientes."
+    "Al cotizar indicar listo para sacar la cuenta o cancelar para nueva conversación. Cancelar limpia lista y selecciones pendientes.",
+    "Priorizar recetas y preguntas técnicas, pagos y envíos antes de elegir un producto pendiente. Conservar carrito, cantidad, selección pendiente y estado mientras se responde una consulta.",
+    "Distinguir tarjeta bancaria de Mi Tarjeta del Club. No confirmar aceptación de crédito o débito si no hay datos verificados.",
+    "El saludo requiere una expresión de saludo explícita; buen café y por la mañana no son saludo ni envío."
   ],
   "mensaje_modalidad": "Vendemos únicamente en línea. Podes comprar nuestros productos en establecimientos a los que abastecemos",
   "establecimientos_abastecidos": true

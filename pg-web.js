@@ -100,12 +100,13 @@ function contexto(){const lines=[
  return lines.join('\n');}
 function consultaActual(text){
  const q=String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- const entrega="Vendemos únicamente en línea. Podes comprar nuestros productos en establecimientos a los que abastecemos";
- if(/recibo|factura|papel|arbol|ambiental/.test(q))return 'Promovemos el uso responsable del papel: usando menos papel, se talan menos árboles. Sí enviamos recibos digitales por WhatsApp para reducir el uso de papel. Para consultar un comprobante, contactá al negocio: https://wa.me/50557973097';
- if(/local|ubicacion|direccion|retir|recoger|recogida|tienda fisica|entrega|envio|domicilio|cuanto tarda|dias/.test(q))return entrega+'\nComprá en nuestra única tienda: '+KYTE+'\nPara coordinar la entrega: https://wa.me/50557973097';
- if(/wallet|pase|tarjeta|estrella|fidelidad/.test(q))return 'Si ya sos cliente recurrente, entrá a Mi Tarjeta: tiene un catálogo donde podés comprar, además de consultar tus estrellas y guardar tu pase en Google Wallet. No existe una sección Pedido en el menú.\nTambién podés comprar directamente en la única tienda: '+KYTE+'\n'+entrega;
+ if(/\b(?:aceptan|acepta|con)\s+(?:una\s+)?tarjeta\b/.test(q))return null;
+ if(/\b(?:pagar|pago|pagos|lafise|transferencia|deposito|ach|tarjeta de credito|tarjeta de debito|visa|mastercard|envio|envios|entrega|entregas|domicilio|delivery|reparto|encomienda|preparo|preparar|receta|recetas|cucharada|cucharadas)\b/.test(q))return null;
+ if(/\b(?:recibo|recibos|factura|papel|arbol|ambiental)\b/.test(q))return 'Sí enviamos recibos digitales por WhatsApp para reducir el uso de papel. Para consultar un comprobante, contactá al negocio: https://wa.me/50557973097';
+ if(/\b(?:wallet|pase|estrella|estrellas|fidelidad)\b/.test(q)||/\b(?:mi tarjeta|tarjeta del club|tarjeta de fidelidad)\b/.test(q))return 'Si ya sos cliente recurrente, en Mi Tarjeta podés comprar desde su catálogo, consultar tus estrellas y guardar tu pase en Google Wallet. También podés comprar en la tienda: '+KYTE;
  return null;
 }
+
 function respuestaActual(raw){
  let t=String(raw||'');
  t=t.replace(/[^\n.!?]*tarjeta[^\n.!?]*(?:solo|[uú]nicamente)[^\n.!?]*(?:consultar|consulta|ver estrellas)[^\n.!?]*[.!?]?/gi,' La Tarjeta tiene un catálogo: el cliente recurrente puede comprar, consultar estrellas y guardar su pase en Google Wallet.');
