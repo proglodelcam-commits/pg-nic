@@ -11,7 +11,8 @@ window.addEventListener('hashchange',markPage);markPage();
 (function(){
 'use strict';
 const KYTE='https://pgdelcampo.catalog.kyte.site',BOT='https://pg-del-campo-agente.onrender.com/chat-web';
-const $=id=>document.getElementById(id);let empresa={},productos={};
+const $=id=>document.getElementById(id);let empresa={},productos={},conocimientoBot=null;
+fetch('./pg-bot-conocimiento.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(d=>{conocimientoBot=d;}).catch(()=>{});
 function elemento(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
 function enlace(raw){try{const u=new URL(String(raw||''));return u.protocol==='https:'?u.href:'';}catch{return '';}}
 function imagen(raw){
@@ -79,22 +80,24 @@ function contexto(){const lines=[
  'PG del Campo. Única tienda y catálogo para compras: '+KYTE,
  'Venta exclusivamente en línea. NO existe local de atención, tienda física, recogida, retiro ni entrega de productos en un local.',
  'NO existe la sección Pedido ni un botón Pedido en la navegación. Nunca indiques tocar Pedido abajo ni cambiar a otra tienda.',
- 'En Mi Tarjeta el cliente puede solicitar una compra por WhatsApp, consultar estrellas sin comprar y abrir su Tarjeta existente para guardar el pase en Google Wallet.',
+ 'La Tarjeta tiene un catálogo donde el cliente recurrente puede comprar, además de consultar estrellas sin comprar y guardar su pase en Google Wallet. No limitar Mi Tarjeta a una consulta ni decir que solo se compra desde el enlace general de Kyte.',
  'Entregamos los pedidos de 1 a 3 días, con productos frescos recién elaborados para conservar sabor y pureza.',
- 'Responsabilidad ambiental: usando menos papel, se talan menos árboles. No emitimos recibos digitales por WhatsApp.',
+ 'Responsabilidad ambiental: usando menos papel, se talan menos árboles. Sí enviamos recibos digitales por WhatsApp para reducir el uso de papel.',
  'Atención humana: https://wa.me/50557973097'];
+ if(conocimientoBot&&Array.isArray(conocimientoBot.reglas)){lines.push('Rol: '+String(conocimientoBot.rol));conocimientoBot.reglas.forEach(r=>lines.push(String(r)));}
  Object.values(productos).filter(p=>p&&p.visible!==false).slice(0,200).forEach(p=>lines.push(String(p.nombre||'Producto')+' | Precio: C$ '+Number(p.precio||0).toFixed(2)+' | '+(p.controla_stock===false||Number(p.stock)>0?'Disponible':'Agotado')));
  return lines.join('\n');}
 function consultaActual(text){
  const q=String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const entrega='Nuestra tienda es 100% en línea. No tenemos local de atención ni punto de retiro. Entregamos tus pedidos de 1 a 3 días y los preparamos con productos frescos, recién elaborados, para conservar su sabor y pureza.';
- if(/recibo|factura|papel|arbol|ambiental/.test(q))return 'Promovemos el uso responsable del papel: usando menos papel, se talan menos árboles. No emitimos recibos digitales por WhatsApp. Para consultar un comprobante, contactá al negocio: https://wa.me/50557973097';
+ if(/recibo|factura|papel|arbol|ambiental/.test(q))return 'Promovemos el uso responsable del papel: usando menos papel, se talan menos árboles. Sí enviamos recibos digitales por WhatsApp para reducir el uso de papel. Para consultar un comprobante, contactá al negocio: https://wa.me/50557973097';
  if(/local|ubicacion|direccion|retir|recoger|recogida|tienda fisica|entrega|envio|domicilio|cuanto tarda|dias/.test(q))return entrega+'\nComprá en nuestra única tienda: '+KYTE+'\nPara coordinar la entrega: https://wa.me/50557973097';
- if(/wallet|pase|tarjeta|estrella|fidelidad|pedido|comprar|compra/.test(q))return 'En Mi Tarjeta podés solicitar una compra, consultar tus estrellas sin comprar y abrir tu Tarjeta existente para guardar el pase en Google Wallet. No existe una sección Pedido en el menú.\nTambién podés comprar directamente en la única tienda: '+KYTE+'\n'+entrega;
+ if(/wallet|pase|tarjeta|estrella|fidelidad|pedido|comprar|compra/.test(q))return 'Si ya sos cliente recurrente, entrá a Mi Tarjeta: tiene un catálogo donde podés comprar, además de consultar tus estrellas y guardar tu pase en Google Wallet. No existe una sección Pedido en el menú.\nTambién podés comprar directamente en la única tienda: '+KYTE+'\n'+entrega;
  return null;
 }
 function respuestaActual(raw){
  let t=String(raw||'');
+ t=t.replace(/[^\n.!?]*tarjeta[^\n.!?]*(?:solo|[uú]nicamente)[^\n.!?]*(?:consultar|consulta|ver estrellas)[^\n.!?]*[.!?]?/gi,' La Tarjeta tiene un catálogo: el cliente recurrente puede comprar, consultar estrellas y guardar su pase en Google Wallet.');
  t=t.replace(/\(?si no lo ves[^\n]*?(?:Pedido[^\n]*?(?:tienda|abajo)|tienda)[.!?)]*/gi,'Podés comprar desde Mi Tarjeta o en la única tienda Kyte.');
  t=t.replace(/[^\n.!?]*(?:toc[aá]|puls[aá]|presion[aá]|haz clic|hac[eé] clic)[^\n.!?]*(?:[“"']Pedido[”"']|secci[oó]n (?:de )?Pedido|apartado (?:de )?Pedido)[^\n.!?]*[.!?]?/gi,' Comprá desde Mi Tarjeta o en la única tienda Kyte.');
  t=t.replace(/[^\n.!?]*(?:retir[aá]r?|recog[eé]r?|recoger|recogida|retiro)[^\n.!?]*(?:local|tienda f[ií]sica|sucursal)[^\n.!?]*[.!?]?/gi,' No contamos con local ni punto de retiro. Entregamos de 1 a 3 días.');
