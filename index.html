@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="es"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="#1b382b" name="theme-color"/><link href="./manifest.webmanifest" rel="manifest"/><link href="./favicon-32x32.png" rel="icon"/><title>PG del Campo | Café, pinolillo y humus de Nicaragua</title><meta content="Café, pinolillo, pinol y humus de lombriz de Nicaragua. Pedí en línea con entrega en 1 a 3 días y ganá estrellas en el Club PG del Campo." name="description"/><meta property="og:type" content="website"/><meta property="og:site_name" content="PG del Campo"/><meta property="og:locale" content="es_LA"/><meta property="og:title" content="PG del Campo | Café, pinolillo y humus de Nicaragua"/><meta property="og:description" content="Pedí en línea con entrega en 1 a 3 días. Del campo a tu mesa."/><meta property="og:url" content="https://proglodelcam-commits.github.io/pg-nic/"/><meta property="og:image" content="https://proglodelcam-commits.github.io/pg-nic/logo.png"/><meta name="twitter:card" content="summary"/><style>
+<html lang="es"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="#1b382b" name="theme-color"/><link href="./manifest.webmanifest" rel="manifest"/><link href="./favicon-32x32.png" rel="icon"/><title>PG del Campo · Tienda y Club</title><meta content="Productos naturales de Nicaragua. Compra en Kyte y consulta tu tarjeta de fidelidad PG del Campo." name="description"/><style>
 :root{
   --primary-color:#2E7D32;--primary-light:#4CAF50;--primary-dark:#1B5E20;
   --secondary-color:#FF9800;--light-color:#F5F5F5;--dark-color:#333333;
@@ -649,7 +649,24 @@ details.about-card[open]>summary{margin-bottom:10px}
 details.about-card:focus-within>summary:focus-visible{outline:3px solid #c8963e;outline-offset:2px;border-radius:6px}
 .app-install-box .app-install-button{background:transparent!important;color:var(--primary-dark)!important;border:1px solid var(--border-color)!important;box-shadow:none!important;font-size:13px!important;padding:8px 14px!important;width:auto!important;min-height:44px}
 .wm-close{width:44px;height:44px;font-size:22px}
-#carrusel-container .carrusel-empty:empty{display:none}
+</style>
+<style id="pg-productos">
+.pg-productos{margin:22px 0 6px}
+.pg-productos h2{font-size:20px;line-height:1.25;margin:0 0 4px;text-align:center}
+.pg-productos-sub{font-size:14px;color:var(--text-muted);text-align:center;margin:0 0 14px}
+.pg-prod-grid{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0}
+.pg-prod{margin:0;min-width:0}
+.pg-prod-link{display:flex;flex-direction:column;height:100%;background:#fff;border:1px solid var(--border-color);border-radius:var(--radius-md);overflow:hidden;text-decoration:none;color:var(--text-dark);box-shadow:var(--shadow)}
+.pg-prod-link:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pg-prod-foto{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/3;object-fit:cover;font-size:44px;background:linear-gradient(135deg,#f1f6ec,#e6efdc)}
+.pg-prod-nombre{font-family:'Poppins',sans-serif;font-weight:600;font-size:16px;color:var(--primary-dark);padding:10px 12px 0}
+.pg-prod-desc{font-size:13px;line-height:1.4;color:var(--text-muted);padding:2px 12px 0;flex:1}
+.pg-prod-precio{font-weight:700;font-size:15px;color:var(--primary-dark);padding:6px 12px 0}
+.pg-prod-precio:empty{display:none}
+.pg-prod-btn{display:flex;align-items:center;justify-content:center;min-height:44px;margin:10px 12px 12px;border-radius:999px;background:var(--primary);color:#fff;font-weight:700;font-size:14px}
+.pg-productos-nota{font-size:13px;color:var(--text-muted);text-align:center;margin:12px 0 0}
+@media(min-width:720px){.pg-prod-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.pg-prod-link{transition:transform .2s ease,box-shadow .2s ease}.pg-prod-link:hover{transform:translateY(-2px)}}
 </style>
 <style>
 
@@ -739,7 +756,7 @@ body:has(#tarjeta:target) .home-page{display:none}#tarjeta:target{display:block}
 <img alt="PG del Campo" class="intro-logo" src="./logo.png"/>
 <div class="intro-bar"></div>
 <h1 class="intro-brand">PG del Campo</h1>
-<p class="intro-tagline">Del campo a tu mesa</p>
+<p class="intro-tagline">Del campo a su mesa</p>
 <p class="intro-sub">Café · Pinolillo · Pinol · Humus</p>
 </div>
 <div class="intro-progress">
@@ -750,14 +767,28 @@ body:has(#tarjeta:target) .home-page{display:none}#tarjeta:target{display:block}
 <main>
 <section class="page home-page" id="inicio"><div class="wrap">
 <div class="hero-new"><div class="eyebrow">Del campo a tu hogar</div><h1>El sabor de nuestra tierra.</h1><p>Café, pinolillo, pinol y humus de Nicaragua, con entrega en 1 a 3 días. Elegí tus productos y hacé tu pedido en nuestra tienda en línea.</p><a class="cta cta-gold" href="https://pgdelcampo.catalog.kyte.site" target="_blank" rel="noopener noreferrer">🛒 Ver productos y pedir</a><small class="hero-note">Entrega en 1 a 3 días · Pago con LAFISE · Atención por WhatsApp</small><a class="hero-secondary" href="#tarjeta">⭐ Consultar mis estrellas</a></div>
-<div id="carrusel-container" role="region" aria-label="Anuncios y promociones"><div class="carrusel-empty"></div></div>
+<!-- Franja de productos. Para mostrar un precio: <span class="pg-prod-precio">Desde C$XXX</span>.
+     Para usar foto: reemplazar <span class="pg-prod-foto"...> por <img class="pg-prod-foto" src="./productos/archivo.jpg" alt="descripción">.
+     Para enlazar a un producto o categoría de Kyte: cambiar el href de esa tarjeta. -->
+<section class="pg-productos" aria-labelledby="pg-productos-title">
+<h2 id="pg-productos-title">Nuestros productos</h2>
+<p class="pg-productos-sub">Elegí y pedí en la tienda en línea.</p>
+<ul class="pg-prod-grid">
+<li class="pg-prod"><a class="pg-prod-link" href="https://pgdelcampo.catalog.kyte.site" target="_blank" rel="noopener noreferrer" aria-label="Café: ver en la tienda y pedir"><span class="pg-prod-foto" aria-hidden="true">☕</span><span class="pg-prod-nombre">Café</span><span class="pg-prod-desc">Tostado y molido.</span><span class="pg-prod-precio"></span><span class="pg-prod-btn">Ver y pedir</span></a></li>
+<li class="pg-prod"><a class="pg-prod-link" href="https://pgdelcampo.catalog.kyte.site" target="_blank" rel="noopener noreferrer" aria-label="Pinolillo: ver en la tienda y pedir"><span class="pg-prod-foto" aria-hidden="true">🥣</span><span class="pg-prod-nombre">Pinolillo</span><span class="pg-prod-desc">Bebida tradicional nicaragüense.</span><span class="pg-prod-precio"></span><span class="pg-prod-btn">Ver y pedir</span></a></li>
+<li class="pg-prod"><a class="pg-prod-link" href="https://pgdelcampo.catalog.kyte.site" target="_blank" rel="noopener noreferrer" aria-label="Pinol: ver en la tienda y pedir"><span class="pg-prod-foto" aria-hidden="true">🌾</span><span class="pg-prod-nombre">Pinol</span><span class="pg-prod-desc">El sabor tradicional de Nicaragua.</span><span class="pg-prod-precio"></span><span class="pg-prod-btn">Ver y pedir</span></a></li>
+<li class="pg-prod"><a class="pg-prod-link" href="https://pgdelcampo.catalog.kyte.site" target="_blank" rel="noopener noreferrer" aria-label="Humus de lombriz: ver en la tienda y pedir"><span class="pg-prod-foto" aria-hidden="true">🌱</span><span class="pg-prod-nombre">Humus de lombriz</span><span class="pg-prod-desc">Abono 100% orgánico. Presentaciones de 11, 25, 50 y 100 libras.</span><span class="pg-prod-precio"></span><span class="pg-prod-btn">Ver y pedir</span></a></li>
+</ul>
+<p class="pg-productos-nota">Precios y presentaciones en la tienda · Entrega en 1 a 3 días</p>
+</section>
+<div id="carrusel-container" role="region" aria-label="Anuncios y promociones"><div class="carrusel-empty">Cargando anuncios…</div></div>
 <div class="app-install-box"><button class="cta app-install-button" id="installBtn" type="button">📲 Instalar PG del Campo como app</button><p id="install-status" role="status" aria-live="polite">Acceso directo a la tienda y a tu Tarjeta.</p></div><div class="info-box"><h2>Cómo funciona</h2>
 <ol class="nos-steps">
 <li><span class="num">1</span><span><strong>Pedí en la tienda.</strong> Elegí tus productos; el envío aparece en tu pedido cuando aplica en tu zona.</span></li>
 <li><span class="num">2</span><span><strong>Pagá y confirmá.</strong> Podés pagar por LAFISE, transferencia, contra entrega o cheque. Avisanos por WhatsApp.</span></li>
 <li><span class="num">3</span><span><strong>Recibí tus descuentos y tu estrella.</strong> Al confirmar tu pago aplicamos tus descuentos en el recibo y sumamos tu estrella.</span></li>
 </ol>
-<p class="online-note">Usá siempre el mismo WhatsApp de 8 dígitos al pedir: con ese número registramos tus estrellas.</p><p class="online-note">¿Preferís que armemos tu pedido? Escribinos por WhatsApp y lo registramos por vos.</p><a class="hero-secondary" href="https://wa.me/50557973097?text=Hola%20PG%20del%20Campo%2C%20necesito%20informaci%C3%B3n" target="_blank" rel="noopener noreferrer" style="color:#1b382b">💬 Escribinos por WhatsApp</a></div>
+<p class="online-note">Usá siempre el mismo WhatsApp de 8 dígitos al pedir: con ese número registramos tus estrellas.</p><a class="hero-secondary" href="https://wa.me/50557973097?text=Hola%20PG%20del%20Campo%2C%20necesito%20informaci%C3%B3n" target="_blank" rel="noopener noreferrer" style="color:#1b382b">💬 Escribinos por WhatsApp</a></div>
 <div class="compromisos-grid" aria-label="Nuestro compromiso con vos y el ambiente">
 <article class="compromiso-card"><h2>🌿 Responsabilidad ambiental</h2><p>Promovemos el uso responsable del papel: <strong>usando menos papel, se talan menos árboles.</strong> Cada pequeño cambio ayuda a cuidar nuestros bosques.</p><p class="compromiso-nota">Emitimos recibos digitales por WhatsApp.</p></article>
 <article class="compromiso-card"><h2>🚚 Frescura en cada pedido</h2><p><strong>Entregamos tus pedidos de 1 a 3 días.</strong> Preparamos cada pedido con productos frescos, recién elaborados, para conservar su sabor y pureza.</p><p class="compromiso-nota">Vendemos únicamente en línea. Podés comprar nuestros productos en establecimientos a los que abastecemos.</p></article>
@@ -767,7 +798,7 @@ body:has(#tarjeta:target) .home-page{display:none}#tarjeta:target{display:block}
 <p>En PG del Campo nos dedicamos a llevar los auténticos sabores de Nicaragua directamente desde nuestras tierras en Jinotega, Matagalpa y Carazo, hasta tu mesa. Cada producto es cultivado, cosechado y procesado con el mayor cuidado para garantizar su calidad y frescura.</p>
 <p>Trabajamos la tierra con gratitud y respeto. Desde el grano de café que despierta tus mañanas y el sabor tradicional de nuestro pinol y pinolillo, hasta el humus que nutre tus cultivos; cada producto es elaborado con el compromiso de ofrecerte lo mejor de la naturaleza.</p>
 <h3>Nuestra Misión</h3>
-<p>Promover los productos tradicionales nicaragüenses, apoyando a los agricultores locales y ofreciéndote lo mejor de nuestra tierra, llevando nuestros productos ¡¡Del Campo a tu Mesa!!</p>
+<p>Promover los productos tradicionales nicaragüenses, apoyando a los agricultores locales y ofreciéndote lo mejor de nuestra tierra, llevando nuestros productos ¡¡Del Campo a su Mesa!!.</p>
 <h3>Nuestra Esencia</h3>
 <p>Creemos firmemente que cada cosecha y cada proyecto prosperan con la ayuda de Dios y el esfuerzo de manos dedicadas. Llevamos el campo a tu hogar, cuidando la vida desde la raíz.</p>
 </div><section class="nosotros-extra">
@@ -828,8 +859,8 @@ body:has(#tarjeta:target) .home-page{display:none}#tarjeta:target{display:block}
 <div class="card-columns"><article class="loyalty-card"><div class="loyalty-brand"><span>PG DEL CAMPO</span><span>CLIENTE FRECUENTE</span></div><h2>Tu progreso</h2><p>Consultá cuántas compras llevás hacia la 10.ª.</p><div aria-label="Consultá tu saldo para ver tus estrellas" class="stars" id="stars"><span>☆</span><span>☆</span><span>☆</span><span>☆</span><span>☆</span><span>☆</span><span>☆</span><span>☆</span><span>☆</span><span>☆</span></div><div class="progress"><span id="progress-fill"></span></div><p aria-live="polite" class="card-status" id="card-summary">Tu saldo aparecerá después de una consulta válida.</p><small>Las solicitudes y las compras sin confirmar no suman estrellas.</small></article>
 <article class="panel"><h2>Consultá tu tarjeta</h2><p>Ingresá tu número de WhatsApp. No mostramos datos privados ni historial de pedidos.</p><form action="#tarjeta" id="card-form" method="get"><label for="card-phone">Número de WhatsApp</label><div class="phone"><span>+505</span><input autocomplete="tel-national" id="card-phone" inputmode="numeric" maxlength="8" name="telefono" pattern="[5678][0-9]{7}" placeholder="8 dígitos" required="" type="tel"/></div><button class="btn green" id="lookup-button" type="submit">Consultar estrellas</button></form><p class="status" id="lookup-status" role="status">Ingresá tu WhatsApp para consultar tus estrellas. No necesitás comprar.</p><button class="btn wallet" id="wallet-button" type="button">⭐ Guardar en Google Wallet</button><small id="wallet-status">Se abre tu Tarjeta del Club, donde podés guardar el pase en Google Wallet.</small></article></div>
 <article class="panel"><h2>Descuentos y premio</h2><div id="discount-summary"><p>Hay dos tipos de descuento y se suman:</p><ul style="margin:8px 0 8px 20px"><li><strong>Por monto de compra:</strong> 1% desde C$600, 2% desde C$1,200 y 3% desde C$1,800.</li><li><strong>Por fidelidad:</strong> 2% adicional en tu compra siguiente, después de completar 10 compras confirmadas.</li></ul></div><div class="tiers" id="discount-tiers"></div><p class="muted">Los descuentos se aplican en tu recibo una vez confirmado el pago, por cualquier método. El envío aparece en tu pedido cuando aplica en tu zona.</p></article>
-<div class="panel soft"><strong>Comprá en la tienda en línea</strong><p>Comprá en la tienda en línea y usá siempre el mismo WhatsApp de 8 dígitos. Cuando confirmemos tu pago, aplicamos tus descuentos en el recibo y sumamos tu estrella.</p><a class="btn gold" href="https://pgdelcampo.catalog.kyte.site" rel="noopener noreferrer" target="_blank">Ir a la tienda</a></div>
-<article class="panel order"><div><div class="eyebrow">OTRA FORMA DE PEDIR</div><h2>Pedí por WhatsApp</h2><p>Si preferís que armemos tu pedido, contanos qué querés. Lo registramos con tus descuentos y sumamos tu estrella cuando confirmamos el pago.</p><a class="textlink" href="https://pgdelcampo.catalog.kyte.site" rel="noopener noreferrer" target="_blank">Ver productos en la tienda</a></div><form action="#tarjeta" id="request-form" method="get"><div class="form-grid"><div><label for="request-name">Nombre</label><input autocomplete="name" id="request-name" maxlength="80" name="nombre" required=""/></div><div><label for="request-phone">WhatsApp · 8 dígitos</label><input id="request-phone" inputmode="numeric" maxlength="8" name="whatsapp" pattern="[5678][0-9]{7}" required="" type="tel"/></div></div><label for="request-items">Productos y cantidades</label><textarea id="request-items" maxlength="1000" name="detalle" placeholder="Escribí qué productos querés y sus cantidades." required="" rows="3"></textarea><div class="form-grid"><div><label for="request-zone">Entrega</label><select id="request-zone" name="entrega"><option>Entrega a coordinar</option><option>Jinotepe</option><option>Dolores</option><option>Diriamba</option><option>San Marcos</option><option>Otro destino a convenir</option></select></div><div><label for="request-address">Dirección o referencia</label><input id="request-address" maxlength="240" name="direccion"/></div></div><button class="btn whatsapp" id="request-button" type="submit">Abrir WhatsApp con mi pedido</button><p class="status" id="request-status" role="status">Abrir WhatsApp no envía el mensaje: debés tocar Enviar. No registra una compra ni una estrella.</p></form></article>
+<article class="panel order"><div><div class="eyebrow">PARA CLIENTES RECURRENTES</div><h2>Pedí por WhatsApp</h2><p>Revisá los productos en la tienda y contanos qué querés. Nosotros registramos tu pedido con tus descuentos y sumamos tu estrella cuando confirmamos el pago.</p><a class="textlink" href="https://pgdelcampo.catalog.kyte.site" rel="noopener noreferrer" target="_blank">Ver productos en la tienda</a></div><form action="#tarjeta" id="request-form" method="get"><div class="form-grid"><div><label for="request-name">Nombre</label><input autocomplete="name" id="request-name" maxlength="80" name="nombre" required=""/></div><div><label for="request-phone">WhatsApp · 8 dígitos</label><input id="request-phone" inputmode="numeric" maxlength="8" name="whatsapp" pattern="[5678][0-9]{7}" required="" type="tel"/></div></div><label for="request-items">Productos y cantidades</label><textarea id="request-items" maxlength="1000" name="detalle" placeholder="Escribí qué productos querés y sus cantidades." required="" rows="3"></textarea><div class="form-grid"><div><label for="request-zone">Entrega</label><select id="request-zone" name="entrega"><option>Entrega a coordinar</option><option>Jinotepe</option><option>Dolores</option><option>Diriamba</option><option>San Marcos</option><option>Otro destino a convenir</option></select></div><div><label for="request-address">Dirección o referencia</label><input id="request-address" maxlength="240" name="direccion"/></div></div><button class="btn whatsapp" id="request-button" type="submit">Abrir WhatsApp con mi pedido</button><p class="status" id="request-status" role="status">Abrir WhatsApp no envía el mensaje: debés tocar Enviar. No registra una compra ni una estrella.</p></form></article>
+<div class="panel soft"><strong>¿Preferís comprar directamente?</strong><p>Comprá en la tienda en línea y usá siempre el mismo WhatsApp de 8 dígitos. Cuando confirmemos tu pago, aplicamos tus descuentos en el recibo y sumamos tu estrella.</p><a class="btn gold" href="https://pgdelcampo.catalog.kyte.site" rel="noopener noreferrer" target="_blank">Ir a la tienda</a></div>
 </section>
 <section class="page asesoria-page" id="asesoria">
 <div class="container">
@@ -843,10 +874,6 @@ body:has(#tarjeta:target) .home-page{display:none}#tarjeta:target{display:block}
 <span class="ase-chip">50 Libras</span>
 <span class="ase-chip">100 Libras</span>
 </div>
-</div>
-<div class="ase-cta">
-<a href="https://pgdelcampo.catalog.kyte.site" rel="noopener noreferrer" style="background:var(--primary-color)" target="_blank"><i aria-hidden="true" class="fas fa-store">🛒</i> Comprar humus en línea</a>
-<a href="https://wa.me/50557973097?text=Hola%20PG%20del%20Campo,%20quiero%20asesor%C3%ADa%20sobre%20el%20Humus%20de%20Lombriz" rel="noopener noreferrer" style="background:#25D366" target="_blank"><i aria-hidden="true" class="fab fa-whatsapp">💬</i> Consultar por WhatsApp</a>
 </div>
 <!-- 1. ¿Qué es? -->
 <details class="ase-details" open="">
@@ -1036,7 +1063,7 @@ body:has(#tarjeta:target) .home-page{display:none}#tarjeta:target{display:block}
 <i aria-hidden="true" class="fas fa-clock icono-animado color-horario">🕒</i>
 <div>
 <strong>Horario de atención por WhatsApp:</strong><br/>
-<span class="horario-grid" id="horario-atencion"><span class="dia">Lunes a viernes</span><span class="hora">8:30 a.m. – 4:30 p.m.</span><span class="dia">Sábado</span><span class="hora">8:30 a.m. – 12:00 m.</span><span class="dia">Domingo</span><span class="hora cerrado">Cerrado</span></span>
+<span class="horario-grid" id="horario-atencion"><span class="dia">Lunes</span><span class="hora">8:30 a.m. – 4:30 p.m.</span><span class="dia">Martes</span><span class="hora">8:30 a.m. – 4:30 p.m.</span><span class="dia">Miércoles</span><span class="hora">8:30 a.m. – 4:30 p.m.</span><span class="dia">Jueves</span><span class="hora">8:30 a.m. – 4:30 p.m.</span><span class="dia">Viernes</span><span class="hora">8:30 a.m. – 4:30 p.m.</span><span class="dia">Sábado</span><span class="hora">8:30 a.m. – 12:00 m.</span><span class="dia">Domingos</span><span class="hora cerrado">Cerrado</span></span>
 </div>
 </li>
 <!-- Cobertura -->
