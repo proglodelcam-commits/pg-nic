@@ -756,48 +756,24 @@ body:has(#tienda:target) .bottom-nav-new a[href="#tienda"]{background:#ffffff12;
 @media(max-width:600px){#tienda{padding:22px 16px}#tienda .pg-tienda-titulo{font-size:23px}#tienda .pg-tienda-cta{width:100%}}
 </style>
 <style id="pg-bot-protagonismo">
-/* Realce visual exclusivo de BotsPG: sin cambios de lógica ni conocimiento. */
-#chatbot-launcher{
- width:200px;height:68px;right:18px;bottom:90px;padding:8px 16px 8px 10px;gap:10px;
- border:3px solid #e7c067;border-radius:999px;
- background:linear-gradient(135deg,#315e45 0%,#1b382b 70%);color:#fff;
- box-shadow:0 8px 26px rgba(16,39,28,.34),0 0 0 5px rgba(200,150,62,.16);
- animation:pgBotsDestacar 3.6s ease-in-out infinite;
- transition:transform .2s ease,box-shadow .2s ease;
-}
-#chatbot-launcher svg{flex:0 0 44px;width:44px;height:44px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.25))}
-#chatbot-launcher::after{
- content:"BotsPG\A Consultame aquí";white-space:pre;display:block;text-align:left;
- font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.45;font-weight:700;
- color:#ffe6a6;letter-spacing:.1px;pointer-events:none;
-}
-#chatbot-launcher:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(16,39,28,.4),0 0 0 6px rgba(200,150,62,.22)}
-#chatbot-launcher:active{transform:translateY(0)}
-#chatbot-launcher:focus-visible{outline:3px solid #fff;outline-offset:4px;box-shadow:0 0 0 8px #c8963e}
-#chatbot-window{bottom:168px;max-height:calc(100dvh - 188px);border:2px solid #c8963e;box-shadow:0 12px 36px rgba(16,39,28,.3)}
-#header-bot{background:linear-gradient(110deg,#28523f,#1b382b);border-bottom:2px solid #c8963e}
-#header-bot h3{font-size:17px}
-@keyframes pgBotsDestacar{
- 0%,100%{box-shadow:0 8px 26px rgba(16,39,28,.34),0 0 0 5px rgba(200,150,62,.16)}
- 50%{box-shadow:0 8px 26px rgba(16,39,28,.34),0 0 0 8px rgba(200,150,62,.25)}
-}
-@media(max-width:600px){
- #chatbot-launcher{width:182px;height:64px;right:14px;bottom:86px;padding:8px 12px 8px 9px;gap:8px}
- #chatbot-launcher svg{flex-basis:40px;width:40px;height:40px}
- #chatbot-launcher::after{font-size:13px}
- #chatbot-window{bottom:160px;max-height:calc(100dvh - 180px)}
-}
-@media(max-width:359px){
- #chatbot-launcher{width:170px;height:60px;right:12px}
- #chatbot-launcher svg{flex-basis:36px;width:36px;height:36px}
- #chatbot-launcher::after{font-size:12px}
- #chatbot-window{bottom:156px;max-height:calc(100dvh - 176px)}
-}
+#chatbot-launcher{width:68px;height:68px;right:18px;bottom:92px;border:3px solid #e7c067;box-shadow:0 6px 22px #1b382b55,0 0 0 7px #c8963e22;overflow:visible;animation:pg-bot-halo 3s ease-in-out infinite}
+#chatbot-launcher svg{width:46px;height:46px}
+#chatbot-launcher::before{content:'BotsPG · Preguntame';position:absolute;right:0;bottom:calc(100% + 12px);width:max-content;max-width:200px;padding:8px 13px;background:#1b382b;color:#fff4d7;border:1px solid #c8963e;border-radius:12px;font:700 12px/1.4 sans-serif;box-shadow:0 4px 12px #0002;pointer-events:none}
+#chatbot-launcher[aria-expanded="true"]::before{display:none}
+@keyframes pg-bot-halo{50%{box-shadow:0 6px 22px #1b382b55,0 0 0 11px #c8963e0d}}
+@media(max-width:600px){#chatbot-launcher{width:62px;height:62px;right:12px;bottom:90px}#chatbot-launcher svg{width:41px;height:41px}}
+body:has(#card-form:focus-within) #chatbot-launcher{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#chatbot-launcher{animation:none}}
+#chatbot-launcher{padding:0;gap:0;border-radius:50%;background:linear-gradient(145deg,#28523f,#1b382b)}
+#chatbot-launcher::after{content:none;display:none}
+#chatbot-launcher svg{flex:0 0 auto}
+#chatbot-window{bottom:174px;max-height:calc(100dvh - 194px)}
+#chatbot-launcher:focus-visible{outline:3px solid #fff;outline-offset:4px;box-shadow:0 0 0 7px #c8963e66}
+@media(max-width:600px){#chatbot-window{bottom:166px;max-height:calc(100dvh - 186px)}}
 body:has(#installBanner[style*="display: flex"]) #chatbot-launcher,
 body:has(#installBanner[style*="display:flex"]) #chatbot-launcher{bottom:132px}
 body:has(#installBanner[style*="display: flex"]) #chatbot-window,
-body:has(#installBanner[style*="display:flex"]) #chatbot-window{bottom:210px;max-height:calc(100dvh - 230px)}
-@media(prefers-reduced-motion:reduce){#chatbot-launcher{animation:none;transition:none}}
+body:has(#installBanner[style*="display:flex"]) #chatbot-window{bottom:214px;max-height:calc(100dvh - 234px)}
 </style>
 </head><body>
 <div aria-label="Bienvenido a PG del Campo" class="intro-splash" id="pantalla-bienvenida">
