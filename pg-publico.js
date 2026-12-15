@@ -2,6 +2,7 @@ import {PG_CONFIG} from './pg-config.js';
 let confirmed='',revision=0;
 const $=id=>document.getElementById(id);
 async function request(path,data={}){
+ if(!PG_CONFIG.api||!/^https:\/\/[^/]+$/.test(PG_CONFIG.api)||PG_CONFIG.api==='https://pg-del-campo-agente.onrender.com')throw Error('Falta configurar la URL del NUEVO servidor del Club en pg-club-config.js. El servicio de BotsPG no se modifica.');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);
  try{const r=await fetch(PG_CONFIG.api+path,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data),cache:'no-store',signal:controller.signal});const text=await r.text();let d;try{d=JSON.parse(text);}catch{throw Error('El servidor publicado no tiene la versión V19. Publicá también los archivos del servidor.');}if(!r.ok)throw Error(d.error||'No se pudo completar la consulta.');return d;
  }catch(e){if(e.name==='AbortError')throw Error('El servidor tardó demasiado. Esperá un minuto y reintentá.');if(e instanceof TypeError)throw Error('No se pudo conectar con el servidor del Club. Revisá internet; el negocio debe comprobar Render y publicar V19.');throw e;}finally{clearTimeout(timer);}
