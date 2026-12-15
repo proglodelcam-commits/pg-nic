@@ -1,0 +1,1 @@
+export const PG_CONFIG={api:'https://pg-del-campo-agente.onrender.com',firebase:{apiKey:'AIzaSyBfPmfE6axd_W0Z80b0L-Jbjy6q7l9_NTk',authDomain:'productos-globales-campo.firebaseapp.com',projectId:'productos-globales-campo'}};
