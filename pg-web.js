@@ -86,12 +86,12 @@ function formato(parent,text){
  while((m=rx.exec(str))){parent.append(document.createTextNode(str.slice(pos,m.index)));const a=elemento('a',null,m[0]);a.href=enlace(m[0]);a.rel='noopener noreferrer';a.target='_blank';a.style.color='inherit';parent.append(a);pos=m.index+m[0].length;}parent.append(document.createTextNode(str.slice(pos)));
 }
 function mensaje(text,role='ia'){const p=elemento('div','mensaje '+role);formato(p,text);hist.append(p);hist.scrollTop=hist.scrollHeight;return p;}
-const saludoOriginal=hist.querySelector('.mensaje.ia');if(saludoOriginal)formato(saludoOriginal,'¡Hola! Soy BotsPG, asistente de PG del Campo. '+MODALIDAD_BOT+'.\n\nPodés comprar en la tienda en línea: '+KYTE+'\nEn Mi Tarjeta podés comprar desde su catálogo, consultar estrellas y guardar tu pase en Google Wallet.');
+const saludoOriginal=hist.querySelector('.mensaje.ia');if(saludoOriginal)formato(saludoOriginal,'¡Hola! Soy BotsPG, asistente de PG del Campo. '+MODALIDAD_BOT+'.\n\nPodés comprar en la única tienda: '+KYTE+'\nEn Mi Tarjeta consultás tus estrellas y guardás tu pase en Google Wallet, sin catálogo ni carrito.');
 function contexto(){const lines=[
  'PG del Campo. Única tienda y catálogo para compras: '+KYTE,
  "Vendemos únicamente en línea. Podes comprar nuestros productos en establecimientos a los que abastecemos",
  'NO existe la sección Pedido ni un botón Pedido en la navegación. Nunca indiques tocar Pedido abajo ni cambiar a otra tienda.',
- 'La Tarjeta tiene un catálogo donde el cliente recurrente puede comprar, además de consultar estrellas sin comprar y guardar su pase en Google Wallet. No limitar Mi Tarjeta a una consulta ni decir que solo se compra desde el enlace general de Kyte.',
+ 'Mi Tarjeta es solo el monedero de fidelidad: el cliente recurrente consulta estrellas confirmadas, ve el progreso hacia la décima compra y guarda su pase en Google Wallet. Mi Tarjeta NO tiene catálogo ni carrito; todas las compras se hacen en la única tienda Kyte.',
  'No añadas explicaciones sobre ausencia de local, retiro, plazos ni frescura a las respuestas. No inventes nombres ni direcciones de establecimientos; se publicarán posteriormente.',
  'Responsabilidad ambiental: usando menos papel, se talan menos árboles. Sí enviamos recibos digitales por WhatsApp para reducir el uso de papel.',
  'Atención humana: https://wa.me/50557973097'];
@@ -103,22 +103,59 @@ function consultaActual(text){
  const entrega="Vendemos únicamente en línea. Podes comprar nuestros productos en establecimientos a los que abastecemos";
  if(/recibo|factura|papel|arbol|ambiental/.test(q))return 'Promovemos el uso responsable del papel: usando menos papel, se talan menos árboles. Sí enviamos recibos digitales por WhatsApp para reducir el uso de papel. Para consultar un comprobante, contactá al negocio: https://wa.me/50557973097';
  if(/local|ubicacion|direccion|retir|recoger|recogida|tienda fisica|entrega|envio|domicilio|cuanto tarda|dias/.test(q))return entrega+'\nComprá en nuestra única tienda: '+KYTE+'\nPara coordinar la entrega: https://wa.me/50557973097';
- if(/wallet|pase|tarjeta|estrella|fidelidad/.test(q))return 'Si ya sos cliente recurrente, entrá a Mi Tarjeta: tiene un catálogo donde podés comprar, además de consultar tus estrellas y guardar tu pase en Google Wallet. No existe una sección Pedido en el menú.\nTambién podés comprar directamente en la única tienda: '+KYTE+'\n'+entrega;
+ if(/wallet|pase|tarjeta|estrella|fidelidad/.test(q))return 'Si ya sos cliente recurrente, entrá a Mi Tarjeta: ahí consultás tus estrellas confirmadas, el progreso hacia la décima compra y guardás tu pase en Google Wallet. No existe una sección Pedido en el menú.\nTodas las compras se hacen en la única tienda: '+KYTE+'\n'+entrega;
  return null;
 }
 function respuestaActual(raw){
  let t=String(raw||'');
- t=t.replace(/[^\n.!?]*tarjeta[^\n.!?]*(?:solo|[uú]nicamente)[^\n.!?]*(?:consultar|consulta|ver estrellas)[^\n.!?]*[.!?]?/gi,' La Tarjeta tiene un catálogo: el cliente recurrente puede comprar, consultar estrellas y guardar su pase en Google Wallet.');
+ t=t.replace(/[^\n.!?]*tarjeta[^\n.!?]*(?:solo|[uú]nicamente)[^\n.!?]*(?:consultar|consulta|ver estrellas)[^\n.!?]*[.!?]?/gi,' En Mi Tarjeta el cliente recurrente consulta sus estrellas y guarda su pase en Google Wallet. Las compras se hacen en la única tienda Kyte.');
  t=t.replace(/\(?si no lo ves[^\n]*?(?:Pedido[^\n]*?(?:tienda|abajo)|tienda)[.!?)]*/gi,'Podés comprar desde Mi Tarjeta o en la única tienda Kyte.');
  t=t.replace(/[^\n.!?]*(?:toc[aá]|puls[aá]|presion[aá]|haz clic|hac[eé] clic)[^\n.!?]*(?:[“"']Pedido[”"']|secci[oó]n (?:de )?Pedido|apartado (?:de )?Pedido)[^\n.!?]*[.!?]?/gi,' Comprá desde Mi Tarjeta o en la única tienda Kyte.');
  t=normalizarRespuestaBot(t);
  return t;
 }
-async function enviar(){const text=input.value.trim();if(!text||busy)return;busy=true;send.disabled=true;mensaje(text,'usuario');input.value='';const pending=mensaje('Consultando a BotsPG… Si el servicio está iniciando, puede tardar hasta un minuto.');const fija=consultaActual(text);if(fija){formato(pending,fija);busy=false;send.disabled=false;hist.scrollTop=hist.scrollHeight;return;}const controller=new AbortController(),t=setTimeout(()=>controller.abort(),65000);
- try{const r=await fetch(BOT,{method:'POST',headers:{'Content-Type':'text/plain'},signal:controller.signal,body:JSON.stringify({mensaje:text,contexto:contexto(),sesion})});if(!r.ok)throw Error();const d=await r.json();if(!d.respuesta)throw Error();formato(pending,respuestaActual(d.respuesta));if(d.derivacion==='whatsapp'&&!String(d.respuesta).includes('wa.me'))mensaje('Atención humana: https://wa.me/50557973097');}
- catch{formato(pending,'No logramos conectar con BotsPG. Consultá por WhatsApp:\nhttps://wa.me/50557973097?text='+encodeURIComponent('Hola PG del Campo. Mi consulta es: '+text)+'\nComprá en Kyte: '+KYTE);}
- finally{clearTimeout(t);busy=false;send.disabled=false;hist.scrollTop=hist.scrollHeight;}
+async function pedirBot(texto,esperaMs){
+ const controller=new AbortController(),t=setTimeout(()=>controller.abort(),esperaMs);
+ try{
+  const r=await fetch(BOT,{method:'POST',headers:{'Content-Type':'text/plain','Accept':'application/json'},cache:'no-store',signal:controller.signal,body:JSON.stringify({mensaje:texto,contexto:contexto(),sesion})});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const d=await r.json();
+  if(!d||typeof d!=='object')throw Error('Respuesta no válida');
+  return d;
+ }finally{clearTimeout(t);}
 }
+async function despertar(){try{await fetch(BOT.replace(/\/chat-web$/,'/ping'),{cache:'no-store'});}catch{}}
+async function enviar(){
+ const text=input.value.trim();
+ if(!text||busy)return;
+ busy=true;send.disabled=true;
+ mensaje(text,'usuario');input.value='';
+ const pending=mensaje('Consultando a BotsPG…');
+ const fija=consultaActual(text);
+ if(fija){formato(pending,fija);busy=false;send.disabled=false;hist.scrollTop=hist.scrollHeight;return;}
+ let d=null,motivo='';
+ try{d=await pedirBot(text,30000);}
+ catch(e){
+  motivo=(e&&e.name==='AbortError')?'timeout':'red';
+  // Render gratuito se suspende: se despierta el servicio y se reintenta una sola vez.
+  await despertar();
+  try{d=await pedirBot(text,45000);}
+  catch(e2){motivo=(e2&&e2.name==='AbortError')?'timeout':'red';}
+ }
+ if(d&&d.respuesta){
+  formato(pending,respuestaActual(d.respuesta));
+  if(d.derivacion==='whatsapp'&&!String(d.respuesta).includes('wa.me'))mensaje('Atención humana: https://wa.me/50557973097');
+ }else{
+  const wa='\nhttps://wa.me/50557973097?text='+encodeURIComponent('Hola PG del Campo. Mi consulta es: '+text);
+  formato(pending,(motivo==='timeout'
+   ?'BotsPG está tardando más de lo normal. Esperá un momento y volvé a enviar tu consulta.'
+   :'No logramos conectar con BotsPG. Revisá tu conexión a internet y volvé a intentar.')
+   +'\nSi el problema sigue, escribinos por WhatsApp:'+wa+'\nComprá en Kyte: '+KYTE);
+ }
+ busy=false;send.disabled=false;hist.scrollTop=hist.scrollHeight;
+}
+// Despierta el servicio al abrir la página, antes de que el cliente pregunte.
+addEventListener('load',()=>{despertar();},{once:true});
 send.addEventListener('click',enviar);input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();enviar();}});
 })();
 
