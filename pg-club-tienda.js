@@ -46,12 +46,25 @@
     }
   }
 
-  function llamar(ruta, cuerpo, token) {
+  function tiempoMax() { return Number(window.PG_CLUB_TIEMPO_MAX || 30000) / 1000; }
+
+  function conTiempo(promesa, control, segundos) {
+    var reloj = setTimeout(function () { try { control.abort(); } catch (e) {} }, segundos * 1000);
+    return promesa.finally ? promesa.finally(function () { clearTimeout(reloj); }) : promesa.then(
+      function (v) { clearTimeout(reloj); return v; },
+      function (e) { clearTimeout(reloj); throw e; }
+    );
+  }
+
+  function llamar(ruta, cuerpo, token, segundos) {
     var b = base();
     if (!b) return Promise.reject(new Error(TEXTO_CONFIG));
     var cab = { 'Content-Type': 'application/json' };
     if (token) cab.Authorization = 'Bearer ' + token;
-    return fetch(b + ruta, { method: 'POST', headers: cab, body: JSON.stringify(cuerpo || {}), cache: 'no-store' })
+    var control = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var opciones = { method: 'POST', headers: cab, body: JSON.stringify(cuerpo || {}), cache: 'no-store' };
+    if (control) opciones.signal = control.signal;
+    var pedido = fetch(b + ruta, opciones)
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (d) {
           if (!r.ok) {
@@ -64,8 +77,26 @@
       })
       .catch(function (e) {
         if (e && e.status) throw e;
+        if (e && (e.name === 'AbortError' || /abort/i.test(String(e.message || '')))) {
+          throw new Error('El servidor del Club está tardando en responder. Puede estar despertando: esperá unos segundos y volvé a intentar.');
+        }
         throw new Error('No pudimos conectar con el Club. Revisá tu conexión y volvé a intentar.');
       });
+    return conTiempo(pedido, control, segundos || tiempoMax());
+  }
+
+  // Latido: sirve para despertar el servicio y saber si tiene el correo listo.
+  function salud() {
+    var b = base();
+    if (!b) return Promise.reject(new Error(TEXTO_CONFIG));
+    var control = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var opciones = { method: 'GET', cache: 'no-store' };
+    if (control) opciones.signal = control.signal;
+    var pedido = fetch(b + '/club/pin/salud', opciones).then(function (r) {
+      if (!r.ok) throw new Error('salud ' + r.status);
+      return r.json();
+    });
+    return conTiempo(pedido, control, 15);
   }
 
   var Club = {
@@ -87,6 +118,7 @@
     guardarSesion: guardarSesion,
     leerSesion: leerSesion,
     salir: function () { guardarSesion(null); },
+    salud: salud,
   };
   window.PG_CLUB = Club;
 

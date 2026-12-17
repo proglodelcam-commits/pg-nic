@@ -801,6 +801,12 @@ body:has(#installBanner[style*="display:flex"]) #chatbot-window{bottom:214px;max
 #tarjeta .club-pin-aviso{margin:10px 0 0;font-size:12px;line-height:1.45;text-align:center;color:#5b6b55}
 #tarjeta .club-pin-aviso[hidden]{display:none}
 #tarjeta .club-pin-aviso-error{color:#a62525}
+#tarjeta .club-pin-aviso-ok{color:#1b6b3a}
+#tarjeta .club-pin-ayuda{margin:6px 0 0;font-size:11.5px;line-height:1.45;text-align:center;color:#6b7a64}
+#tarjeta .club-pin-ayuda[hidden]{display:none}
+#tarjeta .club-pin-ayuda-ok{color:#1b6b3a}
+#tarjeta .club-pin-ayuda-aviso{color:#8a6a1f}
+#tarjeta .club-pin-ayuda-error{color:#a62525}
 #tarjeta .club-pin-link{display:block;width:100%;margin:8px 0 0;background:none;border:0;color:#5b6b55;font-size:12px;text-decoration:underline;cursor:pointer}
 #tarjeta .club-config-hint{margin:12px 0 0;padding:10px 12px;border:1px solid #e2c07a;border-left:4px solid #c8963e;border-radius:10px;background:#fff8e7;color:#5b4512;font-size:12px;line-height:1.5}
 #tarjeta .club-config-hint[hidden]{display:none}
@@ -925,6 +931,7 @@ body:has(#installBanner[style*="display:flex"]) #chatbot-window{bottom:214px;max
 <div class="club-pin-panel" id="club-pin-panel" hidden>
   <div class="club-pin-titulo" id="club-pin-titulo">Ingresá tu PIN</div>
   <div class="club-pin-sub" id="club-pin-sub">Cuatro dígitos para ver tus estrellas.</div>
+  <p class="club-pin-aviso" id="club-pin-aviso" role="status" aria-live="polite" hidden></p>
   <div class="club-pin-tabs" id="club-pin-tabs">
     <button class="club-pin-tab activo" id="club-pin-tab-crear" type="button">Creá tu PIN</button>
     <button class="club-pin-tab" id="club-pin-tab-entrar" type="button">Ya tengo PIN</button>
@@ -937,7 +944,7 @@ body:has(#installBanner[style*="display:flex"]) #chatbot-window{bottom:214px;max
     <input class="club-pin-correo" id="club-pin-codigo" type="text" inputmode="numeric" maxlength="6" placeholder="Código de 6 números">
     <button class="btn green" id="club-pin-confirmar" type="button">Continuar</button>
   </div>
-  <p class="club-pin-aviso" id="club-pin-aviso" role="status" aria-live="polite" hidden></p>
+  <p class="club-pin-ayuda" id="club-pin-ayuda" hidden></p>
   <button class="club-pin-link" id="club-pin-olvide" type="button">Olvidé mi PIN</button>
   <button class="club-pin-link" id="club-pin-cancelar" type="button">Cancelar</button>
 </div>
@@ -1275,8 +1282,8 @@ body:has(#installBanner[style*="display:flex"]) #chatbot-window{bottom:214px;max
 <button id="btn-enviar">Enviar</button>
 </div>
 </div>
-<script src="./pg-club-config.js?v=23"></script>
-<script src="./pg-club-tienda.js?v=23"></script>
-<script src="./pg-club-panel.js?v=23"></script>
+<script src="./pg-club-config.js?v=24"></script>
+<script src="./pg-club-tienda.js?v=24"></script>
+<script src="./pg-club-panel.js?v=24"></script>
 <script defer="" src="./pg-web.js?v=19"></script>
 <script src="./pg-publico.js?v=20" type="module"></script></body></html>

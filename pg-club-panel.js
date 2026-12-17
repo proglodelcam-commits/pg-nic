@@ -2,9 +2,10 @@
 // MI TARJETA (seccion #tarjeta de la tienda) · estrellas con PIN de 4 digitos
 // ----------------------------------------------------------------------------
 // Dos caminos, siempre a la vista:
-//   - "Creá tu PIN": correo -> codigo -> PIN de 4 digitos (primera vez)
-//   - "Ya tengo PIN": WhatsApp + PIN (clientes que ya lo crearon)
-// Sin PIN no se muestran estrellas ni se arma el pase de Google Wallet.
+//   - "Creá tu PIN": correo -> codigo de 6 numeros -> PIN de 4 digitos
+//   - "Ya tengo PIN": WhatsApp + PIN
+// El campo del codigo y el teclado estan siempre visibles: si el correo tarda,
+// el cliente igual puede escribir el codigo cuando le llegue.
 // ============================================================================
 (function () {
   'use strict';
@@ -24,6 +25,7 @@
     codigo: 'club-pin-codigo',
     confirmar: 'club-pin-confirmar',
     aviso: 'club-pin-aviso',
+    ayuda: 'club-pin-ayuda',
     olvide: 'club-pin-olvide',
     cancelar: 'club-pin-cancelar',
     tel: 'card-phone',
@@ -36,7 +38,7 @@
     config: 'club-config-hint',
   };
   var PIN_FACIL = ['0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999', '1234', '4321', '1212', '2121', '0123', '3210'];
-  var est = { tel: '', modo: 'crear', pin: '', pin1: '', codigo: '', existe: false, correo: '' };
+  var est = { tel: '', modo: 'crear', pin: '', pin1: '', codigo: '', existe: false, correo: '', enviando: false, espera: 0, reloj: null, salud: null };
 
   function $(id) { return document.getElementById(id); }
   function txt(id, t) { var el = $(id); if (el) el.textContent = t || ''; }
@@ -46,7 +48,14 @@
     if (!el) return;
     el.textContent = t || '';
     el.hidden = !t;
-    el.className = 'club-pin-aviso' + (error ? ' club-pin-aviso-error' : '');
+    el.className = 'club-pin-aviso' + (error ? ' club-pin-aviso-error' : (t ? ' club-pin-aviso-ok' : ''));
+  }
+  function ayuda(t, tipo) {
+    var el = $(IDS.ayuda);
+    if (!el) return;
+    el.textContent = t || '';
+    el.hidden = !t;
+    el.className = 'club-pin-ayuda' + (tipo ? ' club-pin-ayuda-' + tipo : '');
   }
   function puntos(cantidad, llenos) {
     var c = $(IDS.puntos);
@@ -86,10 +95,10 @@
     var p = $(IDS.panel);
     if (!p) return;
     p.hidden = !si;
-    if (si) { try { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { p.scrollIntoView(); } }
+    if (si) { try { p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { p.scrollIntoView(); } }
   }
 
-  // Pantalla 1: crear el PIN con el correo (la que se ve primero).
+  // Pantalla 1: crear el PIN con el correo. Se ven correo, codigo y continuar.
   function modoCrear(motivo) {
     est.modo = 'crear';
     est.pin = '';
@@ -99,16 +108,16 @@
     txt(IDS.sub, 'Poné tu correo: te mandamos un código para confirmar que sos vos. Después elegís 4 dígitos.');
     ver(IDS.crear, true);
     ver(IDS.correo, true);
-    txt(IDS.enviar, 'Enviar código al correo');
     ver(IDS.enviar, true);
-    ver(IDS.codigo, false);
-    ver(IDS.confirmar, false);
+    ver(IDS.codigo, true);
+    ver(IDS.confirmar, true);
     ver(IDS.teclado, false);
     ver(IDS.puntos, false);
     ver(IDS.olvide, false);
-    if (motivo) aviso(motivo);
+    if (!est.enviando) { txt(IDS.enviar, est.espera > 0 ? 'Reenviar en ' + est.espera + ' s' : 'Enviar código al correo'); $(IDS.enviar).disabled = est.espera > 0; }
     var campo = $(IDS.correo);
-    if (campo) { campo.disabled = false; campo.value = ''; try { campo.focus(); } catch (e) {} }
+    if (campo) { campo.disabled = false; }
+    if (motivo) aviso(motivo);
   }
 
   // Pantalla 2: ya tiene PIN, entra con WhatsApp + 4 digitos.
@@ -138,32 +147,17 @@
     txt(IDS.sub, 'Te mandamos un código al correo con el que creaste tu PIN. Después elegís 4 dígitos nuevos.');
     ver(IDS.crear, true);
     ver(IDS.correo, false);
-    txt(IDS.enviar, 'Mandarme el código al correo');
     ver(IDS.enviar, true);
-    ver(IDS.codigo, false);
-    ver(IDS.confirmar, false);
-    ver(IDS.teclado, false);
-    ver(IDS.puntos, false);
-    ver(IDS.olvide, false);
-    aviso('');
-  }
-
-  // Pantalla 4: codigo de 6 numeros que llega al correo.
-  function modoCodigo() {
-    txt(IDS.titulo, 'Revisá tu correo');
-    txt(IDS.sub, 'Escribí los 6 números que te llegaron. Vencen en 10 minutos.');
-    ver(IDS.crear, true);
-    ver(IDS.correo, false);
-    ver(IDS.enviar, false);
     ver(IDS.codigo, true);
     ver(IDS.confirmar, true);
     ver(IDS.teclado, false);
     ver(IDS.puntos, false);
-    var c = $(IDS.codigo);
-    if (c) { c.value = ''; try { c.focus(); } catch (e) {} }
+    ver(IDS.olvide, false);
+    if (!est.enviando) { txt(IDS.enviar, est.espera > 0 ? 'Reenviar en ' + est.espera + ' s' : 'Mandarme el código al correo'); $(IDS.enviar).disabled = est.espera > 0; }
+    aviso('');
   }
 
-  // Pantalla 5: elegir el PIN de 4 digitos (dos veces).
+  // Pantalla 4: elegir el PIN de 4 digitos (dos veces).
   function modoPin() {
     est.pin = '';
     est.pin1 = '';
@@ -175,6 +169,7 @@
     ver(IDS.olvide, false);
     puntos(4, 0);
     teclado();
+    aviso('');
   }
 
   function tecla(t) {
@@ -245,6 +240,7 @@
     window.PG_CLUB.guardarSesion({ tel: est.tel, token: d.token, tarjeta: d.tarjeta });
     mostrarPanel(false);
     aviso('');
+    ayuda('');
     pintar(d.tarjeta);
   }
 
@@ -275,6 +271,77 @@
     if (w) w.textContent = 'El pase se arma con tus estrellas reales, con tu PIN.';
   }
 
+  // ------------------------------------------------------- envio del codigo
+  function esperar(segundos) {
+    est.espera = segundos;
+    if (est.reloj) clearInterval(est.reloj);
+    var boton = $(IDS.enviar);
+    if (!boton) return;
+    boton.disabled = true;
+    txt(IDS.enviar, 'Reenviar en ' + est.espera + ' s');
+    est.reloj = setInterval(function () {
+      est.espera -= 1;
+      if (est.espera <= 0) {
+        clearInterval(est.reloj);
+        est.reloj = null;
+        est.espera = 0;
+        boton.disabled = false;
+        txt(IDS.enviar, est.modo === 'recuperar' ? 'Mandarme el código al correo' : 'Reenviar código al correo');
+        return;
+      }
+      txt(IDS.enviar, 'Reenviar en ' + est.espera + ' s');
+    }, 1000);
+  }
+
+  function mandarCodigo() {
+    if (est.enviando) return;
+    var boton = $(IDS.enviar);
+    var esRecuperar = est.modo === 'recuperar';
+    var correo = '';
+    if (!esRecuperar) {
+      correo = String(($(IDS.correo) || {}).value || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(correo)) {
+        aviso('Escribí un correo válido, por ejemplo nombre@correo.com.', true);
+        return;
+      }
+    }
+    est.enviando = true;
+    if (boton) { boton.disabled = true; boton.textContent = 'Mandando…'; }
+    aviso('Mandando el código… puede tardar unos segundos.');
+    ayuda('');
+    var pedido = esRecuperar
+      ? window.PG_CLUB.recuperarIniciar(est.tel)
+      : window.PG_CLUB.crearIniciar(est.tel, correo);
+    pedido.then(function (d) {
+      est.enviando = false;
+      var destino = (d && d.correo) ? d.correo : correo;
+      aviso('Código enviado a ' + (destino || 'tu correo') + '. Escribilo acá abajo.');
+      ayuda('Si no llega en 1 o 2 minutos, mirá en Spam o Promociones y tocá «Reenviar».', 'aviso');
+      esperar(60);
+      var c = $(IDS.codigo);
+      if (c) { try { c.focus(); } catch (e) {} }
+    }).catch(function (e) {
+      est.enviando = false;
+      if (boton) { boton.disabled = false; boton.textContent = esRecuperar ? 'Mandarme el código al correo' : 'Enviar código al correo'; }
+      aviso((e && e.message) || 'No se pudo mandar el código.', true);
+      ayuda('Sin código no se puede crear el PIN. Revisá el correo o probá de nuevo en unos segundos.', 'aviso');
+    });
+  }
+
+  // ------------------------------------------------------------------- salud
+  function latido() {
+    if (typeof window.PG_CLUB.salud !== 'function') return;
+    window.PG_CLUB.salud().then(function (d) {
+      est.salud = d || {};
+      var c = (d && d.correo) || {};
+      if (c.configurado === false) {
+        ayuda('El servicio del Club no tiene el correo configurado: el código no va a llegar. Avisá al negocio.', 'error');
+      } else if (c.proveedor) {
+        ayuda('Servicio del Club listo · correo por ' + c.proveedor + '.', 'ok');
+      }
+    }).catch(function () { /* si no contesta, se intenta igual */ });
+  }
+
   // ------------------------------------------------------------------- abrir
   function abrir(tel) {
     est.tel = String(tel || '').replace(/\D/g, '');
@@ -283,8 +350,12 @@
     est.codigo = '';
     est.existe = false;
     est.correo = '';
+    est.espera = 0;
+    if (est.reloj) { clearInterval(est.reloj); est.reloj = null; }
     mostrarPanel(true);
     modoCrear();
+    ayuda('');
+    latido();
     if (!window.PG_CLUB || !window.PG_CLUB.configurado()) {
       aviso(window.PG_CLUB ? window.PG_CLUB.textoConfig : 'Falta configurar la URL del servidor del Club.', true);
       return;
@@ -383,7 +454,7 @@
     });
 
     var cancelar = $(IDS.cancelar);
-    if (cancelar) cancelar.addEventListener('click', function () { mostrarPanel(false); aviso(''); });
+    if (cancelar) cancelar.addEventListener('click', function () { mostrarPanel(false); aviso(''); ayuda(''); });
 
     var olvide = $(IDS.olvide);
     if (olvide) olvide.addEventListener('click', function () {
@@ -391,39 +462,24 @@
       modoRecuperar();
     });
 
-    $(IDS.enviar).addEventListener('click', function () {
-      if (est.modo === 'recuperar') {
-        aviso('Mandando el código a tu correo…');
-        window.PG_CLUB.recuperarIniciar(est.tel).then(function (d) {
-          aviso('Te mandamos un código a ' + (d.correo || 'tu correo') + '.');
-          modoCodigo();
-        }).catch(function (e) { aviso(e.message, true); });
-        return;
-      }
-      var correo = String(($(IDS.correo) || {}).value || '').trim();
-      if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(correo)) {
-        aviso('Escribí un correo válido, por ejemplo nombre@correo.com.', true);
-        return;
-      }
-      aviso('Mandando el código…');
-      window.PG_CLUB.crearIniciar(est.tel, correo).then(function (d) {
-        aviso('Te mandamos un código a ' + (d.correo || correo) + '.');
-        modoCodigo();
-      }).catch(function (e) { aviso(e.message, true); });
-    });
+    $(IDS.enviar).addEventListener('click', mandarCodigo);
 
     $(IDS.confirmar).addEventListener('click', function () {
       var c = String(($(IDS.codigo) || {}).value || '').replace(/\D/g, '');
-      if (c.length !== 6) { aviso('El código tiene 6 números.', true); return; }
+      if (c.length !== 6) { aviso('El código tiene 6 números. Copialo del correo que te llegó.', true); return; }
       est.codigo = c;
       aviso('');
+      ayuda('');
       modoPin();
     });
 
     var codigoInput = $(IDS.codigo);
-    if (codigoInput) codigoInput.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') { ev.preventDefault(); $(IDS.confirmar).click(); }
-    });
+    if (codigoInput) {
+      codigoInput.addEventListener('input', function () { codigoInput.value = codigoInput.value.replace(/\D/g, '').slice(0, 6); });
+      codigoInput.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); $(IDS.confirmar).click(); }
+      });
+    }
     var correoInput = $(IDS.correo);
     if (correoInput) correoInput.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter') { ev.preventDefault(); $(IDS.enviar).click(); }
