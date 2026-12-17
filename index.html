@@ -776,9 +776,13 @@ body:has(#installBanner[style*="display: flex"]) #chatbot-window,
 body:has(#installBanner[style*="display:flex"]) #chatbot-window{bottom:214px;max-height:calc(100dvh - 234px)}
 </style>
 <style>
-#tarjeta .club-pin-panel{margin:14px 0 0;padding:16px;border:1px solid #dfe7da;border-radius:14px;background:#f7fbf4}
+#tarjeta .club-pin-panel{margin:14px 0 0;padding:16px 16px 30px;border:1px solid #dfe7da;border-radius:14px;background:#f7fbf4}
 #tarjeta .club-pin-panel[hidden]{display:none}
 #tarjeta .club-pin-panel [hidden]{display:none}
+#tarjeta .club-pin-tabs{display:flex;gap:6px;background:#e9f0e3;border-radius:10px;padding:4px;margin:0 0 12px}
+#tarjeta .club-pin-tabs[hidden]{display:none}
+#tarjeta .club-pin-tab{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:8px;font-size:13px;font-weight:700;color:#4d5f46;cursor:pointer;font-family:inherit}
+#tarjeta .club-pin-tab.activo{background:#fff;color:#1b382b;box-shadow:0 1px 3px rgba(0,0,0,.14)}
 #tarjeta .club-pin-titulo{font-size:15px;font-weight:800;color:#1b382b;text-align:center}
 #tarjeta .club-pin-sub{font-size:12.5px;line-height:1.5;color:#5b6b55;text-align:center;margin:6px 0 12px}
 #tarjeta .club-pin-puntos{display:flex;justify-content:center;gap:12px;margin:6px 0}
@@ -921,6 +925,10 @@ body:has(#installBanner[style*="display:flex"]) #chatbot-window{bottom:214px;max
 <div class="club-pin-panel" id="club-pin-panel" hidden>
   <div class="club-pin-titulo" id="club-pin-titulo">Ingresá tu PIN</div>
   <div class="club-pin-sub" id="club-pin-sub">Cuatro dígitos para ver tus estrellas.</div>
+  <div class="club-pin-tabs" id="club-pin-tabs">
+    <button class="club-pin-tab activo" id="club-pin-tab-crear" type="button">Creá tu PIN</button>
+    <button class="club-pin-tab" id="club-pin-tab-entrar" type="button">Ya tengo PIN</button>
+  </div>
   <div class="club-pin-puntos" id="club-pin-puntos"></div>
   <div class="club-pin-teclado" id="club-pin-teclado"></div>
   <div class="club-pin-crear" id="club-pin-crear" hidden>
@@ -1267,8 +1275,8 @@ body:has(#installBanner[style*="display:flex"]) #chatbot-window{bottom:214px;max
 <button id="btn-enviar">Enviar</button>
 </div>
 </div>
-<script src="./pg-club-config.js"></script>
-<script src="./pg-club-tienda.js"></script>
-<script src="./pg-club-panel.js"></script>
+<script src="./pg-club-config.js?v=23"></script>
+<script src="./pg-club-tienda.js?v=23"></script>
+<script src="./pg-club-panel.js?v=23"></script>
 <script defer="" src="./pg-web.js?v=19"></script>
 <script src="./pg-publico.js?v=20" type="module"></script></body></html>

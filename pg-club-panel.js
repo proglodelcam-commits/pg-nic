@@ -1,17 +1,19 @@
 // ============================================================================
-// MI TARJETA (seccion #tarjeta de la tienda) · acceso con PIN de 4 digitos
+// MI TARJETA (seccion #tarjeta de la tienda) · estrellas con PIN de 4 digitos
 // ----------------------------------------------------------------------------
-// Toma los botones "Consultar estrellas" y "Guardar en Google Wallet" y los
-// resuelve contra el servidor del Club, con el PIN del cliente.
-// - Primera vez: WhatsApp + correo -> codigo -> PIN de 4 digitos.
-// - Despues: WhatsApp + PIN.
-// - Sin PIN no se muestran estrellas ni se arma el pase de Wallet.
+// Dos caminos, siempre a la vista:
+//   - "Creá tu PIN": correo -> codigo -> PIN de 4 digitos (primera vez)
+//   - "Ya tengo PIN": WhatsApp + PIN (clientes que ya lo crearon)
+// Sin PIN no se muestran estrellas ni se arma el pase de Google Wallet.
 // ============================================================================
 (function () {
   'use strict';
 
   var IDS = {
     panel: 'club-pin-panel',
+    tabs: 'club-pin-tabs',
+    tabCrear: 'club-pin-tab-crear',
+    tabEntrar: 'club-pin-tab-entrar',
     titulo: 'club-pin-titulo',
     sub: 'club-pin-sub',
     puntos: 'club-pin-puntos',
@@ -34,7 +36,7 @@
     config: 'club-config-hint',
   };
   var PIN_FACIL = ['0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999', '1234', '4321', '1212', '2121', '0123', '3210'];
-  var est = { tel: '', modo: 'entrar', pin: '', pin1: '', codigo: '' };
+  var est = { tel: '', modo: 'crear', pin: '', pin1: '', codigo: '', existe: false, correo: '' };
 
   function $(id) { return document.getElementById(id); }
   function txt(id, t) { var el = $(id); if (el) el.textContent = t || ''; }
@@ -56,83 +58,116 @@
       c.appendChild(d);
     }
   }
+  function marcarTab(cual) {
+    var a = $(IDS.tabCrear), b = $(IDS.tabEntrar);
+    if (a) a.className = 'club-pin-tab' + (cual === 'crear' || cual === 'recuperar' ? ' activo' : '');
+    if (b) b.className = 'club-pin-tab' + (cual === 'entrar' ? ' activo' : '');
+    ver(IDS.tabs, true);
+  }
   function teclado() {
     var c = $(IDS.teclado);
-    if (!c) return;
+    if (!c || c.getAttribute('data-listo') === '1') return;
+    c.setAttribute('data-listo', '1');
     c.innerHTML = '';
-    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'borrar'].forEach(function (t) {
+    var teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'borrar'];
+    teclas.forEach(function (t) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'club-pin-tecla' + (t === 'borrar' ? ' club-pin-tecla-borrar' : '') + (t === '' ? ' club-pin-tecla-vacia' : '');
       b.textContent = t === 'borrar' ? 'Borrar' : t;
+      if (t === '') { b.disabled = true; b.setAttribute('aria-hidden', 'true'); }
       if (t !== '') b.addEventListener('click', function () { tecla(t); });
       c.appendChild(b);
     });
   }
 
-  function mostrarPanel(si) { ver(IDS.panel, si); if (si) { try { $(IDS.panel).scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } }
+  // ---------------------------------------------------------------- pantallas
+  function mostrarPanel(si) {
+    var p = $(IDS.panel);
+    if (!p) return;
+    p.hidden = !si;
+    if (si) { try { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { p.scrollIntoView(); } }
+  }
 
-  function abrir(tel) {
-    est.tel = String(tel || '').replace(/\D/g, '');
+  // Pantalla 1: crear el PIN con el correo (la que se ve primero).
+  function modoCrear(motivo) {
+    est.modo = 'crear';
+    est.pin = '';
+    est.pin1 = '';
+    marcarTab('crear');
+    txt(IDS.titulo, 'Creá tu PIN');
+    txt(IDS.sub, 'Poné tu correo: te mandamos un código para confirmar que sos vos. Después elegís 4 dígitos.');
+    ver(IDS.crear, true);
+    ver(IDS.correo, true);
+    txt(IDS.enviar, 'Enviar código al correo');
+    ver(IDS.enviar, true);
+    ver(IDS.codigo, false);
+    ver(IDS.confirmar, false);
+    ver(IDS.teclado, false);
+    ver(IDS.puntos, false);
+    ver(IDS.olvide, false);
+    if (motivo) aviso(motivo);
+    var campo = $(IDS.correo);
+    if (campo) { campo.disabled = false; campo.value = ''; try { campo.focus(); } catch (e) {} }
+  }
+
+  // Pantalla 2: ya tiene PIN, entra con WhatsApp + 4 digitos.
+  function modoEntrar(motivo) {
     est.modo = 'entrar';
     est.pin = '';
     est.pin1 = '';
-    est.codigo = '';
-    aviso('');
-    mostrarPanel(true);
+    marcarTab('entrar');
+    txt(IDS.titulo, 'Ingresá tu PIN');
+    txt(IDS.sub, est.correo ? 'Cuenta ' + est.tel + ' · ' + est.correo : 'Cuatro dígitos para ver tus estrellas.');
     ver(IDS.crear, false);
     ver(IDS.teclado, true);
     ver(IDS.puntos, true);
     ver(IDS.olvide, true);
-    txt(IDS.titulo, 'Ingresá tu PIN');
-    txt(IDS.sub, 'Cuatro dígitos para ver tus estrellas. Si todavía no tenés PIN, lo creás con tu correo.');
     puntos(4, 0);
     teclado();
-    if (!window.PG_CLUB || !window.PG_CLUB.configurado()) {
-      aviso(window.PG_CLUB ? window.PG_CLUB.textoConfig : 'Falta configurar la URL del servidor del Club.', true);
-      return;
-    }
-    window.PG_CLUB.estado(est.tel).then(function (d) {
-      if (!d.existe) return modoCrear();
-      if (d.bloqueadoMinutos > 0) {
-        aviso('La cuenta está bloqueada por seguridad. Probá en ' + d.bloqueadoMinutos + ' minutos o recuperá tu PIN.', true);
-        return;
-      }
-      if (d.correo) txt(IDS.sub, 'Cuenta ' + est.tel + ' · ' + d.correo);
-    }).catch(function (e) { aviso(e.message, true); });
+    aviso(motivo || '');
   }
 
-  function modoCrear() {
-    est.modo = 'crear';
-    txt(IDS.titulo, 'Creá tu PIN');
-    txt(IDS.sub, 'Poné tu correo: te mandamos un código para confirmar. Después elegís 4 dígitos.');
-    puntos(0, 0);
-    ver(IDS.teclado, false);
-    ver(IDS.puntos, false);
-    ver(IDS.crear, true);
-    ver(IDS.codigo, false);
-    ver(IDS.confirmar, false);
-    ver(IDS.olvide, false);
-    $(IDS.correo).focus();
-  }
-
-  function modoCodigo() {
-    est.modo = 'codigo';
-    txt(IDS.titulo, 'Revisá tu correo');
-    txt(IDS.sub, 'Escribí los 6 números que te llegaron. Vencen en 10 minutos.');
-    ver(IDS.enviar, false);
-    ver(IDS.correo, false);
-    ver(IDS.codigo, true);
-    ver(IDS.confirmar, true);
-    $(IDS.codigo).value = '';
-    $(IDS.codigo).focus();
-  }
-
-  function modoPin(finalidad) {
-    est.modo = finalidad;
+  // Pantalla 3: recuperar (manda el codigo al correo ya guardado).
+  function modoRecuperar() {
+    est.modo = 'recuperar';
     est.pin = '';
     est.pin1 = '';
-    txt(IDS.titulo, finalidad === 'crear' ? 'Elegí tu PIN' : 'Elegí un PIN nuevo');
+    marcarTab('recuperar');
+    txt(IDS.titulo, 'Recuperá tu PIN');
+    txt(IDS.sub, 'Te mandamos un código al correo con el que creaste tu PIN. Después elegís 4 dígitos nuevos.');
+    ver(IDS.crear, true);
+    ver(IDS.correo, false);
+    txt(IDS.enviar, 'Mandarme el código al correo');
+    ver(IDS.enviar, true);
+    ver(IDS.codigo, false);
+    ver(IDS.confirmar, false);
+    ver(IDS.teclado, false);
+    ver(IDS.puntos, false);
+    ver(IDS.olvide, false);
+    aviso('');
+  }
+
+  // Pantalla 4: codigo de 6 numeros que llega al correo.
+  function modoCodigo() {
+    txt(IDS.titulo, 'Revisá tu correo');
+    txt(IDS.sub, 'Escribí los 6 números que te llegaron. Vencen en 10 minutos.');
+    ver(IDS.crear, true);
+    ver(IDS.correo, false);
+    ver(IDS.enviar, false);
+    ver(IDS.codigo, true);
+    ver(IDS.confirmar, true);
+    ver(IDS.teclado, false);
+    ver(IDS.puntos, false);
+    var c = $(IDS.codigo);
+    if (c) { c.value = ''; try { c.focus(); } catch (e) {} }
+  }
+
+  // Pantalla 5: elegir el PIN de 4 digitos (dos veces).
+  function modoPin() {
+    est.pin = '';
+    est.pin1 = '';
+    txt(IDS.titulo, est.modo === 'recuperar' ? 'Elegí un PIN nuevo' : 'Elegí tu PIN');
     txt(IDS.sub, '4 dígitos. Evitá 1234, 0000 o fechas fáciles.');
     ver(IDS.crear, false);
     ver(IDS.teclado, true);
@@ -147,6 +182,7 @@
       est.pin = est.pin.slice(0, -1);
       return puntos(4, est.pin.length);
     }
+    if (!/^[0-9]$/.test(t)) return;
     if (est.pin.length >= 4) return;
     est.pin += t;
     puntos(4, est.pin.length);
@@ -169,6 +205,7 @@
         est.pin = '';
         puntos(4, 0);
         txt(IDS.sub, 'Repetí el PIN para confirmar.');
+        aviso('');
         return;
       }
       if (est.pin1 !== pin) {
@@ -176,10 +213,10 @@
         est.pin1 = '';
         est.pin = '';
         puntos(4, 0);
+        txt(IDS.sub, '4 dígitos. Evitá 1234, 0000 o fechas fáciles.');
         return;
       }
-      var finalidad = est.modo;
-      var fn = finalidad === 'crear' ? window.PG_CLUB.crearConfirmar : window.PG_CLUB.recuperarConfirmar;
+      var fn = est.modo === 'recuperar' ? window.PG_CLUB.recuperarConfirmar : window.PG_CLUB.crearConfirmar;
       aviso('Guardando…');
       fn(est.tel, est.codigo, pin).then(function (d) {
         aviso('');
@@ -200,13 +237,14 @@
       aviso(e.message, true);
       est.pin = '';
       puntos(4, 0);
-      if (e.status === 404) modoCrear();
+      if (e.status === 404) modoCrear('Ese número todavía no tiene PIN. Creálo con tu correo.');
     });
   }
 
   function sesionLista(d) {
     window.PG_CLUB.guardarSesion({ tel: est.tel, token: d.token, tarjeta: d.tarjeta });
     mostrarPanel(false);
+    aviso('');
     pintar(d.tarjeta);
   }
 
@@ -237,6 +275,37 @@
     if (w) w.textContent = 'El pase se arma con tus estrellas reales, con tu PIN.';
   }
 
+  // ------------------------------------------------------------------- abrir
+  function abrir(tel) {
+    est.tel = String(tel || '').replace(/\D/g, '');
+    est.pin = '';
+    est.pin1 = '';
+    est.codigo = '';
+    est.existe = false;
+    est.correo = '';
+    mostrarPanel(true);
+    modoCrear();
+    if (!window.PG_CLUB || !window.PG_CLUB.configurado()) {
+      aviso(window.PG_CLUB ? window.PG_CLUB.textoConfig : 'Falta configurar la URL del servidor del Club.', true);
+      return;
+    }
+    window.PG_CLUB.estado(est.tel).then(function (d) {
+      d = d || {};
+      est.existe = Boolean(d.existe);
+      est.correo = d.correo || '';
+      if (d.bloqueadoMinutos > 0) {
+        aviso('La cuenta está bloqueada por seguridad. Probá en ' + d.bloqueadoMinutos + ' minutos o recuperá tu PIN con tu correo.', true);
+        return;
+      }
+      if (est.existe) {
+        aviso('Este número ya tiene PIN. Entrá con tus 4 dígitos, o creá/recuperá el tuyo con el correo.');
+      }
+    }).catch(function (e) {
+      aviso((e && e.message ? e.message + ' ' : '') + 'Podés crear tu PIN con tu correo igual.', true);
+    });
+  }
+
+  // ---------------------------------------------------------------- conectar
   function conectar() {
     var btn = $('lookup-button');
     var form = $('card-form');
@@ -244,7 +313,6 @@
     var panel = $(IDS.panel);
     if (!btn || !form || !panel) return;
 
-    // 1) Consultar estrellas -> abre el PIN (no consulta sin PIN)
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       ev.stopImmediatePropagation();
@@ -259,13 +327,13 @@
     function consultar() {
       var tel = String(($(IDS.tel) || {}).value || '').replace(/\D/g, '');
       if (tel.length !== 8) {
-        aviso('Escribí tu WhatsApp de 8 dígitos, sin espacios.', true);
         mostrarPanel(true);
+        modoCrear();
         txt(IDS.titulo, 'Falta tu WhatsApp');
-        txt(IDS.sub, 'Escribí tu número de 8 dígitos y volvé a tocar "Consultar estrellas".');
+        txt(IDS.sub, 'Escribí tu número de 8 dígitos y volvé a tocar «Consultar estrellas».');
         ver(IDS.crear, false);
-        ver(IDS.puntos, false);
-        ver(IDS.teclado, false);
+        ver(IDS.tabs, false);
+        aviso('El número tiene que tener 8 dígitos, sin espacios.', true);
         return;
       }
       var ses = window.PG_CLUB_LOGIN;
@@ -273,7 +341,6 @@
       abrir(tel);
     }
 
-    // 2) Guardar en Google Wallet -> exige PIN
     wallet.addEventListener('click', function (ev) {
       ev.preventDefault();
       ev.stopImmediatePropagation();
@@ -283,13 +350,12 @@
     function guardarPase() {
       var ses = window.PG_CLUB_LOGIN;
       if (!ses || !ses.token) {
-        aviso('Para armar el pase necesitás tu PIN de 4 dígitos. Si no lo tenés, lo creás con tu correo.', true);
         var tel = String(($(IDS.tel) || {}).value || '').replace(/\D/g, '');
-        if (tel.length === 8) abrir(tel); else mostrarPanel(true);
+        if (tel.length === 8) abrir(tel); else { mostrarPanel(true); modoCrear(); }
+        aviso('Para armar el pase necesitás tu PIN. Si todavía no lo tenés, creálo con tu correo.', true);
         return;
       }
       txt(IDS.walletEstado, 'Preparando tu pase…');
-      // La pestaña se abre en el toque del cliente (si no, el navegador la bloquea).
       var ventana = null;
       try { ventana = window.open('about:blank', '_blank'); } catch (e) { ventana = null; }
       window.PG_CLUB.pase(ses.token).then(function (d) {
@@ -304,38 +370,70 @@
       });
     }
 
-    // 3) Botones del panel de PIN
-    $(IDS.cancelar).addEventListener('click', function () { mostrarPanel(false); aviso(''); });
-    $(IDS.olvide).addEventListener('click', function () {
-      aviso('Mandando el código a tu correo…');
-      window.PG_CLUB.recuperarIniciar(est.tel).then(function (d) {
-        aviso('Te mandamos un código a ' + (d.correo || 'tu correo') + '.');
-        modoCodigo();
-        est.modo = 'recuperar';
-      }).catch(function (e) { aviso(e.message, true); });
+    // ------------------------------------------------------- botones del panel
+    var tabCrear = $(IDS.tabCrear);
+    if (tabCrear) tabCrear.addEventListener('click', function () {
+      if (!est.tel) { modoCrear(); aviso('Escribí tu WhatsApp y tocá «Consultar estrellas».', true); return; }
+      modoCrear();
     });
+    var tabEntrar = $(IDS.tabEntrar);
+    if (tabEntrar) tabEntrar.addEventListener('click', function () {
+      if (!est.tel) { modoCrear(); aviso('Escribí tu WhatsApp y tocá «Consultar estrellas».', true); return; }
+      modoEntrar();
+    });
+
+    var cancelar = $(IDS.cancelar);
+    if (cancelar) cancelar.addEventListener('click', function () { mostrarPanel(false); aviso(''); });
+
+    var olvide = $(IDS.olvide);
+    if (olvide) olvide.addEventListener('click', function () {
+      est.modo = 'recuperar';
+      modoRecuperar();
+    });
+
     $(IDS.enviar).addEventListener('click', function () {
+      if (est.modo === 'recuperar') {
+        aviso('Mandando el código a tu correo…');
+        window.PG_CLUB.recuperarIniciar(est.tel).then(function (d) {
+          aviso('Te mandamos un código a ' + (d.correo || 'tu correo') + '.');
+          modoCodigo();
+        }).catch(function (e) { aviso(e.message, true); });
+        return;
+      }
       var correo = String(($(IDS.correo) || {}).value || '').trim();
-      if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(correo)) { aviso('Escribí un correo válido, por ejemplo nombre@correo.com.', true); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(correo)) {
+        aviso('Escribí un correo válido, por ejemplo nombre@correo.com.', true);
+        return;
+      }
       aviso('Mandando el código…');
       window.PG_CLUB.crearIniciar(est.tel, correo).then(function (d) {
         aviso('Te mandamos un código a ' + (d.correo || correo) + '.');
         modoCodigo();
       }).catch(function (e) { aviso(e.message, true); });
     });
+
     $(IDS.confirmar).addEventListener('click', function () {
       var c = String(($(IDS.codigo) || {}).value || '').replace(/\D/g, '');
       if (c.length !== 6) { aviso('El código tiene 6 números.', true); return; }
       est.codigo = c;
-      modoPin(est.modo === 'recuperar' ? 'recuperar' : 'crear');
       aviso('');
+      modoPin();
     });
 
-    // 4) Aviso de configuracion
+    var codigoInput = $(IDS.codigo);
+    if (codigoInput) codigoInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); $(IDS.confirmar).click(); }
+    });
+    var correoInput = $(IDS.correo);
+    if (correoInput) correoInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); $(IDS.enviar).click(); }
+    });
+
+    // Aviso si falta la URL del servidor del Club
     var avisoCfg = $(IDS.config);
     if (avisoCfg) avisoCfg.hidden = Boolean(window.PG_CLUB && window.PG_CLUB.configurado());
 
-    // 5) Si habia una sesion abierta, se muestran las estrellas sin pedir PIN
+    // Si habia una sesion abierta, se muestran las estrellas sin pedir nada
     var ses = window.PG_CLUB && window.PG_CLUB.leerSesion && window.PG_CLUB.leerSesion();
     if (ses) {
       window.PG_CLUB_LOGIN = ses;
