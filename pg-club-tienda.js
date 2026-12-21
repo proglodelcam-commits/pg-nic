@@ -86,13 +86,15 @@
   }
 
   // Latido: sirve para despertar el servicio y saber si tiene el correo listo.
-  function salud() {
+  function salud(tel) {
     var b = base();
     if (!b) return Promise.reject(new Error(TEXTO_CONFIG));
     var control = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var opciones = { method: 'GET', cache: 'no-store' };
     if (control) opciones.signal = control.signal;
-    var pedido = fetch(b + '/club/pin/salud', opciones).then(function (r) {
+    var limpio = String(tel || '').replace(/\D/g, '');
+    var url = b + '/club/pin/salud' + (limpio.length === 8 ? '?tel=' + limpio : '');
+    var pedido = fetch(url, opciones).then(function (r) {
       if (!r.ok) throw new Error('salud ' + r.status);
       return r.json();
     });
@@ -104,14 +106,15 @@
     configurado: function () { return Boolean(base()); },
     textoConfig: TEXTO_CONFIG,
     estado: function (tel) { return llamar('/club/pin/estado', { tel: tel }); },
-    crearIniciar: function (tel, correo) { return llamar('/club/pin/crear/iniciar', { tel: tel, correo: correo }); },
-    crearConfirmar: function (tel, codigo, pin) { return llamar('/club/pin/crear/confirmar', { tel: tel, codigo: codigo, pin: pin }); },
+    crearIniciar: function (tel, correo, segundos) { return llamar('/club/pin/crear/iniciar', { tel: tel, correo: correo }, null, segundos || tiempoMax()); },
+    crearConfirmar: function (tel, codigo, pin, segundos) { return llamar('/club/pin/crear/confirmar', { tel: tel, codigo: codigo, pin: pin }, null, segundos || 60); },
     entrar: function (tel, pin) { return llamar('/club/pin/entrar', { tel: tel, pin: pin }); },
+    crearDirecto: function (tel, pin) { return llamar('/club/pin/crear/directo', { tel: tel, pin: pin }); },
     recuperarIniciar: function (dato) {
       var esCorreo = String(dato || '').indexOf('@') > -1;
       return llamar('/club/pin/recuperar/iniciar', esCorreo ? { correo: dato } : { tel: dato });
     },
-    recuperarConfirmar: function (tel, codigo, pin) { return llamar('/club/pin/recuperar/confirmar', { tel: tel, codigo: codigo, pin: pin }); },
+    recuperarConfirmar: function (tel, codigo, pin, segundos) { return llamar('/club/pin/recuperar/confirmar', { tel: tel, codigo: codigo, pin: pin }, null, segundos || 60); },
     tarjeta: function (token) { return llamar('/club/tarjeta', {}, token); },
     pase: function (token) { return llamar('/club/tarjeta/pase', {}, token); },
     sesion: function () { return window.PG_CLUB_LOGIN || null; },
