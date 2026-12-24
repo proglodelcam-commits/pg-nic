@@ -39,7 +39,7 @@
     config: 'club-config-hint',
   };
   var PIN_FACIL = ['0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999', '1234', '4321', '1212', '2121', '0123', '3210'];
-  var est = { tel: '', modo: 'crear', pin: '', pin1: '', codigo: '', existe: false, correo: '', enviando: false, espera: 0, reloj: null, salud: null };
+  var est = { tel: '', modo: 'crear', pin: '', pin1: '', codigo: '', existe: false, requiereMostrador: false, correo: '', enviando: false, espera: 0, reloj: null, salud: null };
 
   function $(id) { return document.getElementById(id); }
   function txt(id, t) { var el = $(id); if (el) el.textContent = t || ''; }
@@ -126,6 +126,24 @@
     puntos(4, 0);
     teclado();
     aviso(motivo || '');
+    ayuda('');
+  }
+
+  // Un numero que ya tiene compras y todavia no tiene PIN no se puede abrir
+  // desde aca: el PIN lo crea el negocio. Asi nadie ve la tarjeta de otro
+  // cliente solo por escribir su WhatsApp.
+  function modoMostrador() {
+    est.modo = 'mostrador';
+    est.pin = '';
+    est.pin1 = '';
+    ver(IDS.tabs, false);
+    ver(IDS.crear, false);
+    ver(IDS.olvide, false);
+    ver(IDS.teclado, false);
+    ver(IDS.puntos, false);
+    txt(IDS.titulo, 'Este WhatsApp ya es cliente del Club');
+    txt(IDS.sub, 'Para crear tu PIN, escribinos al WhatsApp 5797 3097 y te lo creamos al instante. Después entrás acá con tus 4 dígitos.');
+    aviso('');
     ayuda('');
   }
 
@@ -231,15 +249,29 @@
   }
 
   function sesionLista(d) {
-    window.PG_CLUB.guardarSesion({ tel: est.tel, token: d.token, tarjeta: d.tarjeta });
+    var t = (d && d.tarjeta) || {};
+    // La sesion queda atada al WhatsApp que devolvio el servidor (el del pase).
+    var tel = String(t.tel || est.tel || '').replace(/\D/g, '');
+    window.PG_CLUB.guardarSesion({ tel: tel, token: d.token, tarjeta: t });
     mostrarPanel(false);
     aviso('');
     ayuda('');
-    pintar(d.tarjeta);
+    pintar(t);
+  }
+
+  function limpiarTarjeta() {
+    var c = $(IDS.estrellas);
+    if (c) c.innerHTML = '';
+    var barra = $(IDS.barra);
+    if (barra) barra.style.width = '0%';
+    txt(IDS.resumen, 'Tu saldo aparecerá después de una consulta válida.');
   }
 
   function pintar(t) {
     t = t || {};
+    // Lo que se muestra tiene que ser la tarjeta del numero que esta escrito.
+    var escrito = String((($(IDS.tel) || {}).value) || '').replace(/\D/g, '');
+    if (t.tel && escrito && String(t.tel) !== escrito) { limpiarTarjeta(); return; }
     var total = parseInt(t.ciclo || 0) || 10;
     var llenas = Math.max(0, Math.min(total, parseInt(t.estrellas || 0) || 0));
     var c = $(IDS.estrellas);
@@ -337,6 +369,7 @@
     est.pin1 = '';
     est.codigo = '';
     est.existe = false;
+    est.requiereMostrador = false;
     est.correo = '';
     est.espera = 0;
     if (est.reloj) { clearInterval(est.reloj); est.reloj = null; }
@@ -353,12 +386,14 @@
     window.PG_CLUB.estado(est.tel).then(function (d) {
       d = d || {};
       est.existe = Boolean(d.existe);
+      est.requiereMostrador = Boolean(d.requiereMostrador);
       est.correo = d.correo || '';
       if (d.bloqueadoMinutos > 0) {
         modoEntrar('La cuenta está bloqueada por seguridad. Probá en ' + d.bloqueadoMinutos + ' minutos o pedí que te reinicien el PIN en el negocio.');
         return;
       }
       if (est.existe) modoEntrar('');
+      else if (est.requiereMostrador) modoMostrador();
       else modoCrear('');
     }).catch(function (e) {
       modoEntrar();
@@ -401,14 +436,30 @@
       }
       var ses = window.PG_CLUB_LOGIN;
       if (ses && ses.tel === tel && ses.tarjeta) { pintar(ses.tarjeta); return; }
+      // Otro numero: se cierra la sesion anterior. El PIN se pide de nuevo.
+      if (ses && ses.tel !== tel) { window.PG_CLUB.salir(); limpiarTarjeta(); }
       abrir(tel);
     }
 
-    wallet.addEventListener('click', function (ev) {
+    // La tienda enlaza a la pagina de Mi Tarjeta (el boton es un enlace, no
+    // un boton con id): si existe el boton con id, se conecta el pase directo.
+    if (wallet) wallet.addEventListener('click', function (ev) {
       ev.preventDefault();
       ev.stopImmediatePropagation();
       guardarPase();
     }, true);
+
+    // Si el cliente escribe otro numero, se borra la tarjeta que habia a la
+    // vista y se cierra la sesion del numero anterior.
+    var campo = $(IDS.tel);
+    if (campo) campo.addEventListener('input', function () {
+      var escrito = String(campo.value || '').replace(/\D/g, '');
+      var ses = window.PG_CLUB_LOGIN;
+      if (ses && ses.tel !== escrito) { window.PG_CLUB.salir(); }
+      limpiarTarjeta();
+      mostrarPanel(false);
+      txt(IDS.estado, 'Ingresá tu WhatsApp de 8 dígitos para consultar.');
+    });
 
     function guardarPase() {
       var ses = window.PG_CLUB_LOGIN;
@@ -437,6 +488,7 @@
     var tabCrear = $(IDS.tabCrear);
     if (tabCrear) tabCrear.addEventListener('click', function () {
       if (!est.tel) { modoCrear(); aviso('Escribí tu WhatsApp y tocá «Consultar estrellas».', true); return; }
+      if (est.requiereMostrador) { modoMostrador(); return; }
       modoCrear();
     });
     var tabEntrar = $(IDS.tabEntrar);
@@ -514,7 +566,7 @@
       window.PG_CLUB.tarjeta(ses.token).then(function (t) {
         ses.tarjeta = t;
         var tel = $(IDS.tel);
-        if (tel && !tel.value) tel.value = ses.tel;
+        if (tel && !tel.value && t && t.tel) tel.value = t.tel;
         pintar(t);
       }).catch(function () { window.PG_CLUB.salir(); });
     }
